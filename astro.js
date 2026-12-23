@@ -1,6 +1,7 @@
 // Usturlap hesap motoru. Gezegen konumları: astronomy-engine (VSOP87 tabanlı, görünür, yer merkezli, tropikal).
 import { T0, ADIM, VERI } from './asteroit.js';
 import { YILDIZ } from './yildiz.js';
+import { H0, HAD, HEL } from './helyo.js';
 const A = globalThis.Astronomy;
 const D = Math.PI / 180, DAY = 864e5;
 export const mod = (x, m = 360) => ((x % m) + m) % m;
@@ -44,7 +45,7 @@ function tablo(id, t) {
 export const SIGNS = ['Koç', 'Boğa', 'İkizler', 'Yengeç', 'Aslan', 'Başak', 'Terazi', 'Akrep', 'Yay', 'Oğlak', 'Kova', 'Balık'];
 export const SG = [...'♈♉♊♋♌♍♎♏♐♑♒♓'];
 export const ASPECTS = [
-  { a: 0, ad: 'kavuşum', g: '☌', k: 'n', orb: 8 }, { a: 60, ad: 'altmışlık', g: '⚹', k: 'y', orb: 5 },
+  { a: 0, ad: 'kavuşum', g: '☌', k: 'n', orb: 8 }, { a: 60, ad: 'altmışlık', g: '✶', k: 'y', orb: 5 },
   { a: 90, ad: 'kare', g: '□', k: 'z', orb: 7 }, { a: 120, ad: 'üçgen', g: '△', k: 'y', orb: 7 },
   { a: 180, ad: 'karşıt', g: '☍', k: 'z', orb: 8 },
 ];
@@ -61,7 +62,18 @@ export function lon(id, t) {
   return atan2(v.y, v.x);
 }
 export const speed = (id, t) => wrap(lon(id, t + DAY / 4) - lon(id, t - DAY / 4)) * 2;
+const HKOD = {};
+function helyo(id, t) { // Chiron ve asteroitler: 40 günlük tablodan 6 noktalı ara değerleme
+  const b = HKOD[id] ??= Uint8Array.from(atob(HEL[id]), c => c.charCodeAt(0)), N = b.length / 5, x = (t - H0) / HAD, i0 = Math.max(0, Math.min(N - 6, Math.floor(x) - 2)), L = k => (b[5 * k] * 65536 + b[5 * k + 1] * 256 + b[5 * k + 2]) * 360 / 16777216, R = k => (b[5 * k + 3] * 256 + b[5 * k + 4]) / 3000, l0 = L(i0); let l = 0, r = 0;
+  for (let i = 0; i < 6; i++) { let w = 1; for (let j = 0; j < 6; j++) if (j !== i) w *= (x - i0 - j) / (i - j); l += w * wrap(L(i0 + i) - l0); r += w * R(i0 + i); } return { lon: mod(l0 + l), r };
+}
+/* t anından sonraki (ya da t'yi içeren) geri gidiş dönemi */
+export function retro(id, t) {
+  const ad = (id === 'mercury' ? 1 : 3) * DAY, f = x => speed(id, x), kok = (a, b) => { let fa = f(a); for (let i = 0; i < 30 && b - a > 6e4; i++) { const m = (a + b) / 2, fm = f(m); if (fa * fm <= 0) b = m; else { a = m; fa = fm; } } return (a + b) / 2; };
+  let x = t; if (f(x) < 0) { while (f(x - ad) < 0) x -= ad; x -= ad; } else while (f(x + ad) >= 0) x += ad; const a = kok(x, x + ad); x += ad; while (f(x) < 0) x += ad; return { a, b: kok(x - ad, x) };
+}
 export function helio(id, t) {
+  if (HEL[id]) return helyo(id, t);
   const time = A.MakeTime(new Date(t)), en = id === 'earth' ? 'Earth' : BODIES.find(x => x.id === id).en;
   const v = A.RotateVector(A.Rotation_EQJ_ECT(time), A.HelioVector(en, time));
   return { lon: atan2(v.y, v.x), r: Math.hypot(v.x, v.y, v.z) };
