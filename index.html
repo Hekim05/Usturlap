@@ -18,7 +18,7 @@
 @font-face{font-family:Gok;src:url(assets/glyphs.woff2) format('woff2')}
 :root{color-scheme:dark;--bg:#040b2c;--pan:#0c1d63;--pan2:#142a82;--ink:#f6f8ff;--dim:#b7c4ee;--mer:#ff6a52;--tur:#4fd8ca;--cizgi:#2b439f}
 *{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}
-body{font-variant-numeric:lining-nums;background:var(--bg);color:var(--ink);font:17px/1.45 'Alegreya Sans',system-ui,sans-serif;overflow:hidden;display:grid;grid-template:minmax(0,58%) auto minmax(0,1fr)/minmax(0,1fr)}
+body{font-variant-numeric:lining-nums;background:var(--bg);color:var(--ink);font:17px/1.45 'Alegreya Sans',system-ui,sans-serif;overflow:hidden;display:grid;grid-template:minmax(0,55%) auto minmax(0,1fr)/minmax(0,1fr)}
 h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.1;margin:0}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;min-height:44px}
 :focus-visible{outline:2px solid var(--mer);outline-offset:2px}.g{font-family:Gok,'Noto Sans Symbols',serif;font-weight:400}
@@ -58,6 +58,8 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;ba
 #zaman{background:var(--pan);position:relative}
 #cet{display:block;width:100%;height:58px;touch-action:none;cursor:grab}
 #tus{display:flex;align-items:center;gap:4px;padding:0 10px 6px}
+#adm{display:flex;align-items:center;margin-left:4px}#adm button{width:44px;display:grid;place-items:center;touch-action:manipulation;user-select:none;-webkit-user-select:none}#adm svg{width:22px;fill:var(--ink)}#adm button:active svg{fill:var(--mer)}#birim{background:var(--pan2);border:1px solid #4a64c8;border-radius:4px;min-height:40px;padding:0 4px;font-size:16px}
+@media(max-width:899px){#tus{flex-wrap:wrap;padding-bottom:0}#ara{flex:1 0 100%}#ara button{flex:1}}
 #oyna{width:46px;height:46px;border-radius:50%;background:var(--mer);display:grid;place-items:center;flex:none}#oyna svg{width:20px;fill:#1b0703}
 #hiz{flex:1;accent-color:var(--mer);height:44px;min-width:50px;margin:0 6px}
 #ara{display:flex}#ara button,.kk{padding:0 8px;color:var(--dim);font-size:15px}#ara button[aria-pressed=true]{color:var(--ink);font-weight:700}
@@ -65,8 +67,9 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;ba
 </style>
 <section id="zaman" aria-label="Zaman kontrolü">
   <canvas id="cet" aria-label="Zaman çizelgesi, sürükleyerek tarihi değiştir"></canvas>
-  <div id="tus"><button id="oyna" aria-label="Oynat"></button><input type="range" id="hiz" min="0" max="100" value="45" aria-label="Oynatma hızı">
-  <div id="ara"><button data-s="30">1 ay</button><button data-s="365">1 yıl</button><button data-s="4383">12 yıl</button><button data-s="30681">Ömür</button></div><button class="kk" id="bugun">Bugün</button></div>
+  <div id="tus"><button id="oyna" aria-label="Oynat"></button><div id="adm"><button id="geri" aria-label="Bir adım geri"><svg viewBox="0 0 20 20"><path d="M13 3l-8 7 8 7z"/></svg></button><select id="birim" aria-label="Adım birimi"><option value="saat">Saat</option><option value="gun">Gün</option><option value="hafta">Hafta</option><option value="ay">Ay</option><option value="yil">Yıl</option></select><button id="ileri" aria-label="Bir adım ileri"><svg viewBox="0 0 20 20"><path d="M7 3l8 7-8 7z"/></svg></button></div><input type="range" id="hiz" min="0" max="100" value="45" aria-label="Oynatma hızı">
+  <button class="kk" id="bugun">Şimdi</button>
+  <div id="ara"><button data-s="1">1 gün</button><button data-s="30">1 ay</button><button data-s="365">1 yıl</button><button data-s="4383">12 yıl</button><button data-s="30681">Ömür</button></div></div>
 </section>
 <style>
 #yan{display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--bg)}
@@ -88,7 +91,7 @@ form input,form select,#evs,#yedek{background:var(--pan);border:1px solid #4a64c
 <aside id="yan"><div id="sek" role="tablist"><button data-p="gun" role="tab">Transit</button><button data-p="harita" role="tab">Harita</button><button data-p="yorum" role="tab">Yorum</button><button data-p="donem" role="tab">Dönemler</button><button data-p="kisi" role="tab">Kişiler</button></div><div id="pan" role="tabpanel" tabindex="0"></div></aside>
 <style>#bild{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#f6f8ff;color:#040b2c;padding:10px 18px;border-radius:4px;z-index:9}</style>
 <script>
-const APP_VERSION = '2026.12.23-1';
+const APP_VERSION = '2026.12.23-2';
 { // kurulum, sürüm ve çevrimdışı çalışma
   let istek = null; const kurulu = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   window.KURULUM = { html: () => (kurulu() ? '' : istek ? '<h2>Uygulama</h2><p><button class="ana" data-kur>Usturlap’ı kur</button></p>' : '<h2>Uygulama</h2><p class="dim">Kurmak için tarayıcı menüsünden “Ana ekrana ekle” ya da “Uygulamayı yükle” seçeneğini kullan.</p>') + '<p class="dim">Sürüm ' + APP_VERSION + '</p>', kur: () => { istek?.prompt(); istek = null; } };

@@ -9,7 +9,7 @@ const BOY = { sun: .5, moon: .36, mercury: .3, venus: .36, mars: .34, jupiter: .
 const RENK = { n: '#ffffff', z: '#ff6a52', y: '#4fd8ca' };
 const NORMAL = ['moon', 'mercury', 'mars', 'pluto'], GEZ = [...S.BODIES.map(b => b.id), 'earth'];
 
-export async function kur({ kap, et, st, tikler, adim, ilerle }) {
+export async function kur({ konum, kap, et, st, tikler, adim, ilerle }) {
   const re = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); re.setPixelRatio(Math.min(devicePixelRatio, 2)); re.toneMapping = T.ACESFilmicToneMapping; re.toneMappingExposure = 1.05; kap.prepend(re.domElement);
   const sc = new T.Scene(), cam = new T.PerspectiveCamera(36, 1, .1, 400), pm = new T.PMREMGenerator(re); sc.environment = pm.fromScene(new RoomEnvironment(), .04).texture; sc.environmentIntensity = .55;
   const l1 = new T.DirectionalLight('#fff3e4', 2.6); l1.position.set(-6, 8, 10); const l2 = new T.DirectionalLight('#5f8dff', 1.2); l2.position.set(8, -5, 4); sc.add(l1, l2);
@@ -41,16 +41,16 @@ export async function kur({ kap, et, st, tikler, adim, ilerle }) {
   // zaman yolu
   const yol = new T.Group(), ip = new T.Group(); sc.add(yol, ip);
   const yolMat = renk => new T.ShaderMaterial({ side: T.DoubleSide, transparent: true, depthWrite: false, uniforms: { c: { value: new T.Color(renk) } }, vertexShader: 'varying float z;varying float l;varying float e;void main(){vec4 w=modelMatrix*vec4(position,1.);z=w.z;l=position.z;vec4 v=viewMatrix*w;e=-v.z;gl_Position=projectionMatrix*v;}', fragmentShader: 'uniform vec3 c;varying float z;varying float l;varying float e;void main(){float g=z>0.?1.:step(.45,fract(l*3.));float a=z>0.?1.-smoothstep(9.,20.,z):1.-smoothstep(20.,34.,-z);a*=smoothstep(2.,7.,e);if(g*a<.02)discard;gl_FragColor=vec4(c,a*(z>0.?.95:.8));\n#include <colorspace_fragment>\n}' });
-  const ym = Object.fromEntries([...S.BODIES, ...S.EK].map(b => [b.id, yolMat(b.c)])); const ips = new T.LineBasicMaterial({ color: '#b7c4ee', transparent: true, opacity: .4, toneMapped: false }); const nm = new T.MeshBasicMaterial({ color: '#fff', toneMapped: false }), kk = new T.SphereGeometry(.06, 10, 8);
+  const ym = Object.fromEntries([...S.BODIES, ...S.EK].map(b => [b.id, yolMat(b.c)])); ym.ac = yolMat('#4fd8ca'); const ips = new T.LineBasicMaterial({ color: '#b7c4ee', transparent: true, opacity: .4, toneMapped: false }); const nm = new T.MeshBasicMaterial({ color: '#fff', toneMapped: false }), kk = new T.SphereGeometry(.06, 10, 8);
   const cg = new T.BufferGeometry().setFromPoints([...Array(97)].map((_, i) => new T.Vector3(RT * Math.cos(i / 48 * Math.PI), RT * Math.sin(i / 48 * Math.PI), 0))); const cem = [...Array(48)].map(() => { const l = new T.Line(cg, new T.LineBasicMaterial({ color: '#b7c4ee', transparent: true, toneMapped: false })); sc.add(l); return l; });
   let H = null, rot = 0, pen = null, kare = 0, yorG = []; const aci = l => (l + rot) * D, nok = (l, r, z = 0) => [r * Math.cos(aci(l)), r * Math.sin(aci(l)), z];
   function tup(N, f, r) { const K = 5, p = new Float32Array(N * K * 3), ix = []; const P = [...Array(N)].map((_, i) => f(i)); for (let i = 0; i < N; i++) { const a = P[Math.max(0, i - 1)], b = P[Math.min(N - 1, i + 1)], q = P[i], tx = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), n = new T.Vector3(q[0], q[1], 0).normalize(), bi = new T.Vector3().crossVectors(tx, n); for (let k = 0; k < K; k++) { const u = k / K * 6.2832, c = Math.cos(u) * r, s = Math.sin(u) * r; p.set([q[0] + n.x * c + bi.x * s, q[1] + n.y * c + bi.y * s, q[2] + n.z * c + bi.z * s], (i * K + k) * 3); if (i) { const o = (i - 1) * K + k, o2 = (i - 1) * K + (k + 1) % K; ix.push(o, o2, o + K, o2, o2 + K, o + K); } } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setIndex(ix); return g; }
   function yolKur() {
     const sp = st.span, k = UZ / (sp * DAY), a = st.t - .8 * sp * DAY, b = st.t + 1.5 * sp * DAY; pen = { t: st.t, sp, H, k }; yol.children.forEach(c => c.geometry !== kk && c.geometry.dispose()); yol.clear();
-    const l = sp < 60 ? S.BODIES.map(x => [x.id, x.id === 'moon' ? .2 : .5]) : sp < 800 ? S.BODIES.filter(x => x.id !== 'moon').map(x => [x.id, x.id === 'mercury' ? 1.5 : 2.5]) : sp < 9000 ? [['jupiter', 14], ['saturn', 14], ['uranus', 16], ['neptune', 16], ['pluto', 16]] : [['jupiter', 34], ['saturn', 34], ['uranus', 40], ['neptune', 40], ['pluto', 40]];
-    if (st.ek.chiron) l.push(['chiron', sp < 60 ? .5 : sp < 800 ? 3 : sp < 9000 ? 16 : 40]); if (st.ek.lilith && sp > 60) l.push(['lilith', sp < 800 ? 6 : sp < 9000 ? 20 : 40]); if (st.ek.ast && sp > 60 && sp < 800) for (const a of ['ceres', 'pallas', 'juno', 'vesta']) l.push([a, 3]);
+    const l = sp < 3 ? [...S.BODIES.map(x => [x.id, .1]), ['ac', 1 / 96]] : sp < 60 ? S.BODIES.map(x => [x.id, x.id === 'moon' ? .2 : .5]) : sp < 800 ? S.BODIES.filter(x => x.id !== 'moon').map(x => [x.id, x.id === 'mercury' ? 1.5 : 2.5]) : sp < 9000 ? [['jupiter', 14], ['saturn', 14], ['uranus', 16], ['neptune', 16], ['pluto', 16]] : [['jupiter', 34], ['saturn', 34], ['uranus', 40], ['neptune', 40], ['pluto', 40]];
+    if (st.ek.chiron) l.push(['chiron', sp < 3 ? .2 : sp < 60 ? .5 : sp < 800 ? 3 : sp < 9000 ? 16 : 40]); if (st.ek.lilith && sp > 60) l.push(['lilith', sp < 800 ? 6 : sp < 9000 ? 20 : 40]); if (st.ek.ast && sp > 60 && sp < 800) for (const a of ['ceres', 'pallas', 'juno', 'vesta']) l.push([a, 3]);
     const nat = H.kisi ? H.pts.slice(0, 10) : [];
-    for (const [id, adm] of l) { const N = Math.ceil((b - a) / (adm * DAY)) + 1, L = []; const g = tup(N, i => { const t = a + i * adm * DAY, lo = S.lon(id, t); L.push(lo); return nok(lo, RT, -(t - pen.t) * k); }, sp > 9000 ? .024 : .04); const m = new T.Mesh(g, ym[id]); m.frustumCulled = false; yol.add(m);
+    for (const [id, adm] of l) { const N = Math.ceil((b - a) / (adm * DAY)) + 1, L = []; const g = tup(N, i => { const t = a + i * adm * DAY, lo = id === 'ac' ? S.houses(t, konum().lat, konum().lng).ac : S.lon(id, t); L.push(lo); return nok(lo, RT, -(t - pen.t) * k); }, sp > 9000 ? .024 : .04); const m = new T.Mesh(g, ym[id]); m.frustumCulled = false; yol.add(m);
       for (const n of nat) for (let i = 1; i < N; i++) { const d0 = S.wrap(L[i - 1] - n.lon), d1 = S.wrap(L[i] - n.lon); if (d0 * d1 < 0 && Math.abs(d0 - d1) < 40) { const s = new T.Mesh(kk, nm); s.position.set(...nok(n.lon, RT, -(a + (i - 1 + d0 / (d0 - d1)) * adm * DAY - pen.t) * k)); yol.add(s); } } }
     yorG = l.map(x => x[0]);
   }
@@ -65,7 +65,7 @@ export async function kur({ kap, et, st, tikler, adim, ilerle }) {
   function kamera(an) { const [p, h] = konak(st.v, cam.aspect); gec = { p0: cam.position.clone(), h0: oc.target.clone(), p1: new T.Vector3(...p), h1: new T.Vector3(...h), s: an || sakin ? -1e9 : performance.now() }; }
   function guncelle() {
     if (!H) return; kare++; hn = 0; if (st.v !== sv) { const ilk = sv === null; sv = st.v; kamera(ilk); }
-    const v = st.v, t = st.t, yolda = v === 'yol', gun = v === 'gunes', kat = H.kisi ? (yolda ? 'i' : st.kat) : 'n0'; const spin = t / DAY * .35 % 6.2832;
+    const v = st.v, t = st.t, yolda = v === 'yol', gun = v === 'gunes', kat = H.kisi ? (yolda ? 'i' : st.kat) : 't'; const spin = t / DAY * .35 % 6.2832;
     halka.visible = !gun; yol.visible = yolda; ip.visible = yolda;
     for (const id in tr) { tr[id].visible = na[id].visible = false; tr[id].kure.rotation.z = spin; }
     if (yolda) { if (!pen || pen.sp !== st.span || pen.H !== H || Math.abs(t - pen.t) > .45 * st.span * DAY) yolKur(); yol.position.z = (t - pen.t) * pen.k; }
@@ -79,13 +79,13 @@ export async function kur({ kap, et, st, tikler, adim, ilerle }) {
         if (b.id === 'earth') { const ml = S.lon('moon', t) * D, q = tr.moon; q.visible = true; q.scale.setScalar(.35); q.position.set(g.position.x + .5 * Math.cos(ml), g.position.y + .5 * Math.sin(ml), 0); }
       }
     } else {
-      cem.forEach(c => { c.scale.setScalar(1); }); const T0 = [...S.BODIES, ...S.ekler(st.ek)].map(b => ({ ...b, lon: S.lon(b.id, t) })), dar = kap.clientWidth < 520, aks = [['ac', 'AC', H.ac], ['mc', 'MC', H.mc]];
+      cem.forEach(c => { c.scale.setScalar(1); }); const T0 = [...S.BODIES, ...S.ekler(st.ek)].map(b => ({ ...b, lon: S.lon(b.id, t) })), dar = kap.clientWidth < 520, aks = H.kisi ? [['ac', 'AC', H.ac], ['mc', 'MC', H.mc]] : []; const anlik = !H.kisi || st.span < 3 || st.birim === 'saat';
       if (yolda) {
         for (const b of T0) { const g = tr[b.id]; g.visible = true; g.scale.setScalar(.92); g.position.set(...nok(b.lon, RT, .05)); etiket('t-' + b.id, `<span class="g" style="position:static;color:${b.c}">${b.g}</span>`, '', nok(b.lon, RT - .82, .3)); }
         if (H.kisi) for (const x of S.transits(H, t, st.orb, st.ek)) cizgi(nok(S.lon(x.p.id, t), RT), nok(x.n.lon, RT), RENK[x.asp.k], .022, .9);
         dunya.scale.setScalar(.8);
       } else {
-        dunya.scale.setScalar(.72); H.cusps.forEach((c, i) => { const k = i % 3 === 0; cizgi(nok(c, .7, -.1), nok(c, 5.02, -.1), k ? '#dfe6f2' : '#5b73cf', k ? .022 : .012, k ? .9 : .8); const m = c + S.mod(H.cusps[(i + 1) % 12] - c) / 2; etiket('e' + i, i + 1, 'ev', nok(m, 1.02)); });
+        dunya.scale.setScalar(.72); if (H.kisi || Math.abs(t - H.t) < 3e5) H.cusps.forEach((c, i) => { const k = i % 3 === 0; cizgi(nok(c, .7, -.1), nok(c, 5.02, -.1), k ? '#dfe6f2' : '#5b73cf', k ? .022 : .012, k ? .9 : .8); const m = c + S.mod(H.cusps[(i + 1) % 12] - c) / 2; etiket('e' + i, i + 1, 'ev', nok(m, 1.02)); });
         const kon = (l, harf, r, re_, ol, dr) => { for (const { p, x } of ac(l, dr)) { const g = harf === 't' ? tr[p.id] : na[p.id], d = S.dms(p.lon); if (g) { g.visible = true; g.scale.setScalar(ol); g.position.set(...nok(x, r, .25)); if (harf === 'n') g.kure.rotation.z = 1; } cizgi(nok(p.lon, 5.0, .02), nok(x, r, .02), p.c, .014, .8); etiket(harf + p.id, `<span class="g" style="position:static;color:${p.c}">${p.g}</span>${dar && l === iki ? '' : d.d + '°'}${p.rx ? '<span class="g" style="display:inline;position:static;font-size:.8em">℞</span>' : ''}`, Math.abs(Math.sin(aci(x))) > .6 ? 'dik' : '', [...nok(x, re_, .3), Math.abs(Math.sin(aci(x))) > .6 ? 0 : Math.cos(aci(x))]); } }; let iki = null;
         const ast = S.EK.filter(e => e.ek === 'ast').map(e => e.id), sig = p => !(dar && kat === 'i' && ast.includes(p.id)); /* telefonda iki katman birlikteyken asteroitler çizilmez */
         const no = H.pts.filter(sig), tn = T0.filter(sig).map(b => ({ ...b, rx: b.id !== 'lilith' && S.speed(b.id, t) < 0 }));
@@ -93,6 +93,7 @@ export async function kur({ kap, et, st, tikler, adim, ilerle }) {
         else { const l = kat === 't' ? tn : no; kon(l, kat === 't' ? 't' : 'n', 4.3, 3.4, l.length > 12 ? .85 : 1, l.length > 12 ? 13 : 13.5); const as = kat === 't' ? tn.flatMap((a, i) => tn.slice(i + 1).map(b => ({ a, b, ...S.aspectOf(a.lon, b.lon) }))).filter(x => x.asp) : H.asp.filter(x => x.a.id.length > 2 && x.b.id.length > 2); for (const x of as) if (x.asp.a) cizgi(nok(x.a.lon, 2.75), nok(x.b.lon, 2.75), RENK[x.asp.k], .012 + .016 * (1 - x.orb / 8), .95); }
       }
       if (!yolda && kap.clientWidth > 700) { const ys = new Set(); for (const { y } of H.yk) { if (ys.has(y)) continue; ys.add(y); etiket('s' + y.ad, y.ad.split(' (')[0], 'yil', [...nok(y.lon, 6.8), -Math.cos(aci(y.lon))]); } }
+      if (anlik) { const a = S.houses(t, konum().lat, konum().lng); for (const [k, l] of [['AC', a.ac], ['MC', a.mc]]) { cizgi(nok(l, yolda ? 5.0 : 4.95), nok(l, 6.6), '#4fd8ca', .035); etiket('a' + k, `<b style="color:#4fd8ca">${k}</b>`, '', nok(l, 6.98)); } }
       for (const [k, y, l] of aks) { cizgi(nok(l, 6.28), nok(l, 6.6), '#ff6a52', .03); etiket(k, y, 'aks', nok(l, 6.98)); }
     }
     for (let i = hn; i < hav.length; i++) hav[i].visible = false; for (const k in ets) if (ets[k].n !== kare) { ets[k].remove(); delete ets[k]; } uyan();

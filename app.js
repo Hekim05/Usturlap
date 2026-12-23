@@ -11,20 +11,22 @@ const g = p => p.g.length > 1 ? `<b>${p.g}</b>` : `<span class="g" style="color:
 const LO = Date.UTC(1801, 0, 1), HI = Date.UTC(2199, 0, 1);
 const EKB = [['chiron', 'Chiron'], ['lilith', 'Lilith'], ['ast', 'Asteroitler'], ['yil', 'Sabit yıldızlar']];
 
-const st = { t: Date.now(), v: 'yol', kat: 'i', span: 4383, oyna: false, p: 'gun', orb: 1.5, evs: 'P', kisi: null, ek: { chiron: true, lilith: true, ast: true, yil: true } };
+const st = { t: Date.now(), v: 'yol', kat: 'i', span: 4383, oyna: false, p: 'gun', orb: 1.5, evs: 'P', kisi: null, birim: 'gun', konum: 'Ankara', ek: { chiron: true, lilith: true, ast: true, yil: true } };
 try { Object.assign(st, JSON.parse(localStorage.usturlapAyar || '{}'), { t: Date.now(), oyna: false }); } catch { }
 let kisiler = []; try { kisiler = JSON.parse(localStorage.usturlapKisiler || '[]'); } catch { }
 let koleksiyon = null, harita, olaylar = [], duzen = null, SAHNE = null;
-const ayarYaz = () => { try { localStorage.usturlapAyar = JSON.stringify({ v: st.v, kat: st.kat, span: st.span, p: st.p, orb: st.orb, evs: st.evs, kisi: st.kisi, ek: st.ek }); } catch { } };
+const ayarYaz = () => { try { localStorage.usturlapAyar = JSON.stringify({ v: st.v, kat: st.kat, span: st.span, p: st.p, orb: st.orb, evs: st.evs, kisi: st.kisi, ek: st.ek, birim: st.birim, konum: st.konum }); } catch { } };
 const an = k => { const [y, m, d] = k.tarih.split('-').map(Number), [h, i] = k.saat.split(':').map(Number); const b = new Date(0); b.setUTCFullYear(y, m - 1, d); b.setUTCHours(h, i); return +b - k.fark * 6e4; };
 const gecerli = k => k && typeof k.id === 'string' && /^[\w-]{1,40}$/.test(k.id) && typeof k.ad === 'string' && /^\d{4}-\d\d-\d\d$/.test(k.tarih) && /^\d\d:\d\d$/.test(k.saat) && [k.lat, k.lng, k.fark].every(Number.isFinite);
 const secili = () => kisiler.find(k => k.id === st.kisi) || kisiler[0];
 
-function haritaKur() {
-  const k = secili(), t0 = Date.now();
-  harita = k ? S.chart(an(k), k.lat, k.lng, st.evs, st.ek) : S.chart(t0, 39.93, 32.86, st.evs, st.ek); harita.kisi = k; harita.asp = S.natalAspects(harita); harita.yil = st.ek.yil ? S.yildizlar(harita.t) : []; harita.yk = S.yildizKavusum(harita, harita.yil);
+const konum = () => M.SEHIR.find(s => s.ad === st.konum) || M.SEHIR.find(s => s.ad === 'Ankara');
+const saat = t => { const d = new Date(t); return `${String(d.getHours()).padStart(2, 0)}.${String(d.getMinutes()).padStart(2, 0)}`; };
+function haritaKur(koru) {
+  const k = secili(), t0 = st.t, y0 = konum();
+  harita = k ? S.chart(an(k), k.lat, k.lng, st.evs, st.ek) : S.chart(t0, y0.lat, y0.lng, st.evs, st.ek); harita.kisi = k; harita.asp = S.natalAspects(harita); harita.yil = st.ek.yil ? S.yildizlar(harita.t) : []; harita.yk = S.yildizKavusum(harita, harita.yil);
   olaylar = k ? S.exact(harita, ['jupiter', 'saturn', 'uranus', 'neptune', 'pluto', ...(st.ek.chiron ? ['chiron'] : [])], harita.t, harita.t + 95 * YIL, 10 * DAY, (b, n, a) => a.a % 90 === 0 && (n.id === b.id ? !(b.id === 'jupiter' && a.a) : b.id !== 'jupiter' && ['sun', 'moon', 'ac', 'mc'].includes(n.id))).filter(o => o.p.id !== o.n.id || o.t - harita.t > 1.5 * YIL) : [];
-  SAHNE?.harita(harita); ciz(true); panel();
+  SAHNE?.harita(harita); ciz(true); panel(koru);
 }
 /* ---- paneller ---- */
 const sat = (o, sag, alt, attr = '') => `<div class="sat" ${attr}>${o[0]}<span>${o[1]}</span><span>${sag}</span>${alt ? `<small>${alt}</small>` : ''}</div>`;
@@ -32,18 +34,21 @@ const asA = x => `<span class="${x.asp.k}"><span class="g">${x.asp.g}</span> ${x
 const P = {
   gun() {
     const f = S.phase(st.t), k = harita.kisi, T = k ? S.transits(harita, st.t, st.orb, st.ek) : [], r = S.BODIES.filter(b => S.speed(b.id, st.t) < 0);
-    let h = `<h2>${trh(st.t)}</h2><p class="dim">${f.ad}, Ay'ın %${Math.round(f.isik * 100)} kadarı aydınlık. ${r.length ? 'Geri giden: ' + r.map(b => b.ad).join(', ') + '.' : 'Geri giden gezegen yok.'}</p>`;
+    const A = S.houses(st.t, konum().lat, konum().lng), g0 = new Date(st.t); g0.setHours(0, 0, 0, 0); const g1 = new Date(g0); g1.setDate(g1.getDate() + 1);
+    let h = `<h2>${trh(st.t)}, ${saat(st.t)}</h2><p class="dim">${f.ad}, Ay'ın %${Math.round(f.isik * 100)} kadarı aydınlık. ${r.length ? 'Geri giden: ' + r.map(b => b.ad).join(', ') + '.' : 'Geri giden gezegen yok.'}</p>` + sat(['<b class="y">AC</b>', 'O anki yükselen'], yer(A.ac)) + sat(['<b class="y">MC</b>', 'O anki tepe noktası'], yer(A.mc)) + `<p style="margin-top:12px"><label class="dim">Bulunduğun yer <select id="konum" style="background:var(--pan);min-height:44px;border:1px solid #4a64c8;padding:0 8px">${M.SEHIR.map(s => `<option ${s.ad === konum().ad ? 'selected' : ''}>${s.ad}</option>`).join('')}</select></label></p>`;
     if (!k) return h + `<p>Şu an yalnızca göğün o anki hâli görünüyor. Transitlerin sana göre hesaplanması için doğum bilgisi gerekiyor.</p><button class="ana" data-yeni>Doğum bilgisi gir</button>`;
     h += T.length ? T.map(x => sat([g(x.p), `${x.p.ad} ${asA(x)} ${x.n.ad}`], `${x.orb.toFixed(1)}°`, `${x.yak ? 'Yaklaşıyor' : 'Uzaklaşıyor'}. ${bas(M.KISA[x.p.id])} ile ${M.KISA[x.n.id]}: ${M.ACI[S.ASPECTS.indexOf(x.asp)]}.`)).join('') : `<p>Bu tarihte ${st.orb}° içinde transit açı yok.</p>`;
     h += `<p style="margin-top:12px"><label class="dim">Orb <select id="orb" style="background:var(--pan);min-height:44px;border:1px solid #4a64c8;padding:0 8px">${[1, 1.5, 2, 3].map(o => `<option ${o === st.orb ? 'selected' : ''}>${o}</option>`).join('')}</select> derece</label></p>`;
     const o = S.exact(harita, [...S.BODIES.filter(b => b.id !== 'moon'), ...S.ekler(st.ek)].map(b => b.id), st.t, st.t + 30 * DAY, DAY / 2);
+    const gs = S.exact(harita, [...S.BODIES, ...S.ekler(st.ek)].map(b => b.id), +g0, +g1, DAY / 12);
+    h += `<h2>Bu günün saatleri</h2><p class="dim">Ay dahil, gün içinde tam açıya gelen transitler.</p>` + (gs.map(x => `<button class="sat" data-t="${x.t}">${g(x.p)}<span>${x.p.ad} ${asA(x)} ${x.n.ad}</span><b>${saat(x.t)}</b></button>`).join('') || '<p>Bu gün kesinleşen açı yok.</p>');
     return h + `<h2>Sonraki 30 gün</h2><p class="dim">Transitlerin tam açıya geldiği anlar. Dokununca o güne gider. Ay hariç.</p>` + o.map(x => `<button class="sat" data-t="${x.t}">${g(x.p)}<span>${x.p.ad}${x.rx ? ' <span class="g">℞</span>' : ''} ${asA(x)} ${x.n.ad}</span><span class="dim">${kisaT(x.t)}</span></button>`).join('');
   },
   harita() {
     const k = harita.kisi, el = [0, 0, 0, 0], ni = [0, 0, 0]; harita.pts.slice(0, 10).forEach(p => { const s = Math.floor(p.lon / 30); el[s % 4]++; ni[s % 3]++; });
     const cub = (a, n, c) => `<div class="cub"><span>${a}</span><i style="width:${n * 10}%;background:${c}"></i><b>${n}</b></div>`;
     const asal = p => { const s = Math.floor(p.lon / 30), y = M.YON[p.id], u = M.YUC[p.id]; return y?.includes(s) ? 'yönetiminde' : u === s ? 'yücelimde' : y?.includes((s + 6) % 12) ? 'zararlı konumda' : u !== undefined && (u + 6) % 12 === s ? 'düşüşte' : ''; };
-    return `<h2>${k ? esc(k.ad) : 'Şu anın haritası'}</h2><p class="dim">${k ? `${k.tarih.split('-').reverse().join('.')} ${k.saat}, ${esc(k.yer)} (UTC${k.fark < 0 ? '−' : '+'}${Math.abs(k.fark / 60)})` : 'Ankara'}</p><div class="cip">${EKB.map(([a, b]) => `<button data-ek="${a}" aria-pressed="${!!st.ek[a]}">${b}</button>`).join('')}</div>`
+    return `<h2>${k ? esc(k.ad) : 'Göğün haritası'}</h2><p class="dim">${k ? `${k.tarih.split('-').reverse().join('.')} ${k.saat}, ${esc(k.yer)} (UTC${k.fark < 0 ? '−' : '+'}${Math.abs(k.fark / 60)})` : `${trh(harita.t)} ${saat(harita.t)}, ${esc(konum().ad)}`}</p><div class="cip">${EKB.map(([a, b]) => `<button data-ek="${a}" aria-pressed="${!!st.ek[a]}">${b}</button>`).join('')}</div>`
       + sat(['<b>AC</b>', 'Yükselen'], yer(harita.ac)) + sat(['<b>MC</b>', 'Tepe noktası'], yer(harita.mc))
       + harita.pts.map(p => sat([g(p), p.ad + (p.rx ? ' <span class="g">℞</span>' : '')], yer(p.lon), `${p.ev}. ev${asal(p) ? ', ' + asal(p) : ''}`)).join('')
       + `<h2>Denge</h2>` + cub('Ateş', el[0], '#e2402b') + cub('Toprak', el[1], '#1f8a78') + cub('Hava', el[2], '#eef4fb') + cub('Su', el[3], '#3f6bea') + '<div style="height:12px"></div>' + cub('Öncü', ni[0], '#4fd8ca') + cub('Sabit', ni[1], '#4fd8ca') + cub('Değişken', ni[2], '#4fd8ca')
@@ -94,7 +99,7 @@ $('pan').addEventListener('input', e => {
   formOku();
 });
 $('pan').addEventListener('submit', e => { e.preventDefault(); formOku(); const { yeni, ...k } = duzen, i = kisiler.findIndex(x => x.id === k.id); i < 0 ? kisiler.push(k) : kisiler[i] = k; st.kisi = k.id; duzen = null; kaydet(k); haritaKur(); });
-$('pan').addEventListener('change', e => { if (e.target.id === 'orb') { st.orb = +e.target.value; ayarYaz(); ciz(true); panel(true); } if (e.target.id === 'evs') { st.evs = e.target.value; ayarYaz(); const y = $('pan').scrollTop; haritaKur(); $('pan').scrollTop = y; } });
+$('pan').addEventListener('change', e => { if (e.target.id === 'konum') { st.konum = e.target.value; ayarYaz(); const y = $('pan').scrollTop; haritaKur(true); $('pan').scrollTop = y; } if (e.target.id === 'orb') { st.orb = +e.target.value; ayarYaz(); ciz(true); panel(true); } if (e.target.id === 'evs') { st.evs = e.target.value; ayarYaz(); const y = $('pan').scrollTop; haritaKur(); $('pan').scrollTop = y; } });
 $('pan').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (b.id === 'yedK') { const x = JSON.stringify(kisiler); $('yedek').value = x; navigator.clipboard.writeText(x).then(() => { $('yedN').textContent = `${kisiler.length} kayıt kopyalandı.`; }, () => { $('yedek').select(); $('yedN').textContent = 'Kopyalanamadı; metni elle seçip kopyala.'; }); return; }
@@ -122,12 +127,29 @@ function kaydet(k) { yerel(); koleksiyon?.doc(k.id).set(k).catch(() => { }); }
 })();
 /* ---- zaman ---- */
 const hiz = () => { const x = $('hiz').value / 100; return st.span * DAY * Math.pow(10, -2.6 + x * 2.2); }; // ms / saniye
-function hizYazi() { const g = hiz() / DAY; return 'saniyede ' + (g < 1 ? `${Math.max(1, Math.round(g * 24))} saat` : g < 45 ? `${g.toFixed(g < 10 ? 1 : 0).replace('.', ',')} gün` : g < 540 ? `${(g / 30.44).toFixed(1).replace('.', ',')} ay` : `${(g / 365.25).toFixed(1).replace('.', ',')} yıl`); }
+function hizYazi() { const g = hiz() / DAY; return 'saniyede ' + (g < 1 / 24 ? `${Math.max(1, Math.round(g * 1440))} dakika` : g < 1 ? `${(g * 24).toFixed(g < .4 ? 1 : 0).replace('.', ',')} saat` : g < 45 ? `${g.toFixed(g < 10 ? 1 : 0).replace('.', ',')} gün` : g < 540 ? `${(g / 30.44).toFixed(1).replace('.', ',')} ay` : `${(g / 365.25).toFixed(1).replace('.', ',')} yıl`); }
 const IK = { 1: '<svg viewBox="0 0 20 20"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg>', 0: '<svg viewBox="0 0 20 20"><path d="M5 2l13 8-13 8z"/></svg>' };
-function oynat(v) { st.oyna = v; $('oyna').innerHTML = IK[+v]; $('oyna').setAttribute('aria-label', v ? 'Durdur' : 'Oynat'); if (v) SAHNE?.uyan(); else panel(true); ciz(); }
-function git(t) { const a = st.t, s = performance.now(), sakin = matchMedia('(prefers-reduced-motion:reduce)').matches; if (st.oyna) oynat(false); const f = n => { const k = sakin ? 1 : Math.min(1, (n - s) / 900), e = k * k * (3 - 2 * k); st.t = a + (t - a) * e; ciz(); if (k < 1) requestAnimationFrame(f); else if (st.p === 'gun') panel(); }; f(s); }
+function oynat(v) { st.oyna = v; $('oyna').innerHTML = IK[+v]; $('oyna').setAttribute('aria-label', v ? 'Durdur' : 'Oynat'); if (v) SAHNE?.uyan(); else dur(); ciz(); }
+// hareket bitince: kişi yoksa göğün haritasını o ana göre yeniden kur
+function dur() { if (!harita.kisi && Math.abs(st.t - harita.t) > 6e4) haritaKur(true); else if (st.p === 'gun') panel(true); }
+let durZ = 0; const durSonra = () => { clearTimeout(durZ); durZ = setTimeout(dur, 220); };
+function adimla(y) {
+  if (st.oyna) oynat(false); const d = new Date(st.t);
+  if (st.birim === 'saat') d.setTime(st.t + y * 36e5); else if (st.birim === 'gun') d.setDate(d.getDate() + y); else if (st.birim === 'hafta') d.setDate(d.getDate() + 7 * y);
+  else { const g = d.getDate(); d.setDate(1); st.birim === 'ay' ? d.setMonth(d.getMonth() + y) : d.setFullYear(d.getFullYear() + y); d.setDate(Math.min(g, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); }
+  st.t = +d; ciz(); durSonra();
+}
+for (const [id, y] of [['geri', -1], ['ileri', 1]]) {
+  const b = $(id); let z = 0; const birak = () => { clearTimeout(z); z = 0; };
+  b.addEventListener('pointerdown', e => { if (e.button) return; adimla(y); const tek = () => { adimla(y); z = setTimeout(tek, 120); }; birak(); z = setTimeout(tek, 420); });
+  for (const o of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(o, birak); b.addEventListener('contextmenu', e => e.preventDefault());
+  b.addEventListener('click', e => { if (e.detail === 0) adimla(y); });
+}
+$('birim').value = st.birim; $('birim').onchange = e => { st.birim = e.target.value; ayarYaz(); if (st.birim === 'saat' && st.span > 30) st.span = 1; ciz(true); };
+addEventListener('keydown', e => { if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.altKey || e.ctrlKey || e.metaKey) return; if (e.key === 'ArrowLeft') adimla(-1); if (e.key === 'ArrowRight') adimla(1); });
+function git(t) { const a = st.t, s = performance.now(), sakin = matchMedia('(prefers-reduced-motion:reduce)').matches; if (st.oyna) oynat(false); const f = n => { const k = sakin ? 1 : Math.min(1, (n - s) / 900), e = k * k * (3 - 2 * k); st.t = a + (t - a) * e; ciz(); if (k < 1) requestAnimationFrame(f); else dur(); }; f(s); }
 $('oyna').onclick = () => oynat(!st.oyna); $('hiz').oninput = () => ciz(); $('bugun').onclick = () => git(Date.now());
-$('ara').onclick = e => { if (e.target.dataset.s) { st.span = +e.target.dataset.s; ayarYaz(); ciz(true); } };
+$('ara').onclick = e => { if (e.target.dataset.s) { st.span = +e.target.dataset.s; if (st.span === 1) $('birim').value = st.birim = 'saat'; ayarYaz(); ciz(true); } };
 $('gor').onclick = $('gor2').onclick = e => { if (e.target.dataset.v) { st.v = e.target.dataset.v; ayarYaz(); ciz(true); } };
 $('kat').onchange = e => { st.kat = e.target.value; ayarYaz(); ciz(true); };
 $('tarihG').onchange = e => { const [y, m, d] = e.target.value.split('-').map(Number); if (y > 1800 && y < 2199) git(+new Date(y, m - 1, d, 12)); };
@@ -146,14 +168,16 @@ function cetvel() {
 }
 export function tikler(a, b) {
   const r = [], s = st.span; const d = new Date(a);
-  if (s < 60) { d.setHours(0, 0, 0, 0); for (; +d < b; d.setDate(d.getDate() + 1)) r.push({ t: +d, b: d.getDay() === 1, y: kisaT(+d).slice(0, 6).trim() }); }
+  if (s < 3) { d.setMinutes(0, 0, 0); for (; +d < b; d.setTime(+d + 36e5)) r.push({ t: +d, b: d.getHours() % 3 === 0, y: d.getHours() ? saat(+d) : kisaT(+d).slice(0, 6).trim() }); }
+  else if (s < 60) { d.setHours(0, 0, 0, 0); for (; +d < b; d.setDate(d.getDate() + 1)) r.push({ t: +d, b: d.getDay() === 1, y: kisaT(+d).slice(0, 6).trim() }); }
   else if (s < 800) { d.setDate(1); d.setHours(0, 0, 0, 0); for (; +d < b; d.setMonth(d.getMonth() + 1)) r.push({ t: +d, b: d.getMonth() % 2 === 0, y: d.getMonth() ? AY[d.getMonth()].slice(0, 3) : String(d.getFullYear()) }); }
   else { const n = s < 9000 ? 1 : 5, m = s < 9000 ? 2 : 10; for (let y = Math.floor(d.getFullYear() / n) * n; y <= new Date(b).getFullYear(); y += n) r.push({ t: +new Date(y, 0, 1), b: y % m === 0, y: String(y) }); }
   return r;
 }
+const kap900 = () => innerWidth >= 900;
 function ciz() {
   st.t = Math.max(LO, Math.min(HI, st.t)); const d = new Date(st.t), k = harita.kisi; $('tarih').textContent = trh(st.t);
-  const yas = k ? Math.floor((st.t - harita.t) / YIL + 1e-6) : -1; $('alt').textContent = GUN[d.getDay()] + (k ? `, ${k.ad}${yas >= 0 ? ` ${yas} yaşında` : ''}` : '');
+  const yas = k ? Math.floor((st.t - harita.t) / YIL + 1e-6) : -1; $('alt').textContent = `${kap900() ? GUN[d.getDay()] : GUN[d.getDay()].slice(0, 3)} ${saat(st.t)}` + (k ? `, ${k.ad}${yas >= 0 ? ` ${yas} yaşında` : ''}` : '');
   $('hizY') || $('zaman').insertAdjacentHTML('beforeend', '<div id="hizY"></div>'); $('hizY').textContent = st.oyna ? hizYazi() : '';
   for (const [q, a, v] of [['#ara button', 's', st.span], ['#gor button,#gor2 button', 'v', st.v]]) document.querySelectorAll(q).forEach(b => b.setAttribute('aria-pressed', b.dataset[a] === String(v)));
   $('kat').value = st.kat; $('kat').style.display = st.v === 'harita' && k ? '' : 'none'; if (st.v === 'gunes') $('alt').textContent = 'Yönler gerçek, uzaklıklar sıkıştırılmış'; cetvel(); SAHNE?.guncelle();
@@ -164,7 +188,7 @@ window.claude?.hot?.snapshot?.(() => ({ t: st.t, duzen, p: st.p }));
 const bd = window.claude?.hot?.data; if (bd?.t) { st.t = bd.t; duzen = bd.duzen; st.p = bd.p; }
 const bugun = new Date(); $('tarihG').value = `${bugun.getFullYear()}-${String(bugun.getMonth() + 1).padStart(2, 0)}-${String(bugun.getDate()).padStart(2, 0)}`;
 $('oyna').innerHTML = IK[0]; haritaKur(); new ResizeObserver(() => cetvel()).observe(cet);
-kur({ kap: $('sahne'), et: $('et'), st, tikler, adim, ilerle: (a, b) => { $('yukY').textContent = `Usturlap hazırlanıyor, ${(a / 1048576).toFixed(1)} / ${(b / 1048576).toFixed(1)} MB`; } })
+kur({ konum, kap: $('sahne'), et: $('et'), st, tikler, adim, ilerle: (a, b) => { $('yukY').textContent = `Usturlap hazırlanıyor, ${(a / 1048576).toFixed(1)} / ${(b / 1048576).toFixed(1)} MB`; } })
   .then(s => { SAHNE = window.__S = s; s.harita(harita); ciz(); $('yuk').style.opacity = 0; setTimeout(() => $('yuk').remove(), 800); })
   .catch(e => { console.error(e); $('yukY').textContent = '3D görünüm bu cihazda açılamadı. Hesaplar ve tablolar çalışıyor.'; });
 window.__st = st; window.__ciz = ciz; window.__panel = () => { if (st.p === 'kisi' && !duzen) panel(true); };
