@@ -30,15 +30,28 @@ export function alanlar(ch) {
   }
   const olc = {}; /* 100: bu haritanın 84 yıllık seyrinde en yoğun %5'lik düzey */
   const olcek = k => olc[k] ??= (() => { const h = [...Array(300)].map((_, i) => ham(ch.t + (i + .5) * 84 * YIL / 300, k)); return ALAN.map((_, i) => h.flatMap(x => x[i]).sort((a, b) => a - b)[Math.floor(600 * .95)] || 1); })();
-  const bel = new Map(); /* ızgara noktaları saklanır, oynatırken yalnızca yeni noktalar hesaplanır */
+  const dl = new Map(), bel = new Map(); /* ızgara noktaları saklanır, oynatırken yalnızca yeni noktalar hesaplanır */
   const an = (t, k) => { const c = k + t; let v = bel.get(c); if (!v) { const m = olcek(k); v = ham(t, k).map((x, i) => x.map(y => y / m[i] * 100)); if (bel.size > 4000) bel.clear(); bel.set(c, v); } return v; };
   const zemin = ALAN.map((a, i) => { const s = Math.floor(S.mod(ch.cusps[a.ana - 1]) / 30), y = ch.pts.find(p => p.id === yon[i]); return { burc: s, y, icinde: ch.pts.filter(p => p.ev === a.ana && S.BODIES.some(b => b.id === p.id)) }; });
   return {
     an, zemin,
+    /* bir takvim diliminin ortalaması: her alan için [destek, zorlanma] */
+    ort(q, gun) { const k = kume(gun), c = k + q.a + q.tip; let v = dl.get(c); if (!v) { v = ALAN.map(() => [0, 0]); for (let i = 0; i < q.n; i++) an(q.a + (q.b - q.a) * (i + .5) / q.n, k).forEach((x, j) => { for (const y of [0, 1]) v[j][y] += Math.min(100, x[y]) / q.n; }); v = v.map(x => x.map(Math.round)); dl.set(c, v); } return v; },
     /* t anında i alanını en çok besleyen iki transit; y: 0 destek, 1 zorlanma */
     neden(t, gun, i, y) { const l = []; ham(t, kume(gun), (j, id, p, asp, d, z) => { if (j === i && [d, z][y] > .5) l.push([[d, z][y], `${S.BODIES.find(b => b.id === id).ad} ${asp.ad} ${p.ad}`]); }); return l.sort((a, b) => b[0] - a[0]).slice(0, 2).map(x => x[1]); },
     /* a..b arasında n noktalı seri */
     seri(a, b, n = 60) { const k = kume((b - a) / DAY), t = [...Array(n + 1)].map((_, i) => a + (b - a) * i / n), v = t.map(x => an(x, k)); const kes = x => Math.min(100, x); return ALAN.map((_, i) => { const D = v.map(x => x[i][0]), Z = v.map(x => x[i][1]), d = D.map(kes), z = Z.map(kes), o = x => Math.round(x.reduce((p, q) => p + q, 0) / x.length), e = x => t[x.indexOf(Math.max(...x))]; return { t, d, z, od: o(d), oz: o(z), td: e(D), tz: e(Z), md: Math.round(Math.max(...d)), mz: Math.round(Math.max(...z)) }; }); },
   };
 }
-export const durum = s => s.od < 18 && s.oz < 18 ? 's' : s.od > s.oz + 8 ? 'd' : s.oz > s.od + 8 ? 'z' : 'c';
+/* tek kelimelik durum: takvim, simge ve çubuk aynı ölçütü kullanır */
+export const DURUM = { d: ['Destekli', '#4fd8ca'], s: ['Sakin', '#7f93d6'], c: ['Değişken', '#f3c969'], z: ['Zorlu', '#ff7a5c'], f: ['Çok zorlu', '#d3283f'] };
+export const durum = (d, z) => d < 18 && z < 18 ? 's' : d > z + 8 ? 'd' : z > d + 8 ? (z >= 75 ? 'f' : 'z') : 'c';
+/* t anını içeren takvim dilimi: dönem uzadıkça gün, hafta, ay, üç ay, yıl */
+export function dilim(t, gun) {
+  const d = new Date(t), y = d.getFullYear(), m = d.getMonth(), g = d.getDate();
+  if (gun <= 36) return { a: +new Date(y, m, g), b: +new Date(y, m, g + 1), tip: 'gun', n: 2 };
+  if (gun <= 130) { const p = g - (d.getDay() + 6) % 7; return { a: +new Date(y, m, p), b: +new Date(y, m, p + 7), tip: 'hafta', n: 7 }; }
+  if (gun <= 800) return { a: +new Date(y, m, 1), b: +new Date(y, m + 1, 1), tip: 'ay', n: 10 };
+  if (gun <= 1830) { const q = m - m % 3; return { a: +new Date(y, q, 1), b: +new Date(y, q + 3, 1), tip: 'ceyrek', n: 15 }; }
+  return { a: +new Date(y, 0, 1), b: +new Date(y + 1, 0, 1), tip: 'yil', n: 24 };
+}

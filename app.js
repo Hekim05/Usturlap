@@ -2,7 +2,7 @@
 import * as S from './astro.js';
 import * as M from './metin.js';
 import { rapor } from './rapor.js';
-import { ALAN, alanlar, durum, kume } from './alan.js';
+import { ALAN, DURUM, alanlar, dilim, durum } from './alan.js';
 import { kur } from './sahne.js';
 const $ = i => document.getElementById(i), DAY = 864e5, YIL = 365.25 * DAY;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -125,7 +125,7 @@ function donemYorum() {
   const kart = x => `<div class="art"><h3>${g(x.p)} ${x.p.ad} ${asA(x)} ${x.h.ad}</h3><p class="dim">Etki: ${penT(x)}. ${kesT(x)}</p><p>${yoz(x)}</p><p><b class="y">Fırsat:</b> ${x.firsat}. <b class="z">Dikkat:</b> ${x.dikkat}.</p><button class="gitb" data-t="${x.k[0]?.t ?? x.enT}">Haritada göster</button></div>`;
   const enc = Math.max(...R.dil.map(d => d.w), 1);
   h += `<h2>${trh(r.a)} – ${trh(r.b - 1)}</h2><p>${ozet(R)}</p><p><button class="ana" data-oynatr>Dönemi oynat</button> <button class="ikn" data-kop>Yorumu kopyala</button></p><p id="kopN" class="dim" role="status"></p>`;
-  h += alanYorum(r, R, X, sim);
+  h += alanYorum(r, R);
   if (R.P.length) h += `<h2>Ne zaman yoğun</h2><div class="yog">${R.dil.map(d => `<button data-t="${(d.a + d.b) / 2}" aria-label="${tarihK(d.a)}"><i style="height:${Math.max(3, d.w / enc * 100)}%"></i><span>${R.gun <= 10 ? GK[new Date(d.a).getDay()] : R.gun <= 62 ? new Date(d.a).getDate() : R.gun <= 300 ? `${new Date(d.a).getDate()}.${new Date(d.a).getMonth() + 1}` : R.gun <= 370 ? AY[new Date(d.a + 3 * DAY).getMonth()].slice(0, 3) : `${new Date(d.a).getMonth() + 1}.${String(new Date(d.a).getFullYear()).slice(2)}`}</span></button>`).join('')}</div>
     <h2>Etki süreleri</h2><p class="dim">Çubuk, açının 1° içinde kaldığı süre; nokta, tam açı. Turkuaz akış, mercan zorlanma, beyaz kavuşum.</p><div class="sur">${R.P.slice(0, n).map(x => `<button data-t="${x.k[0]?.t ?? x.enT}"><span>${x.p.ad} ${x.asp.ad} ${x.h.ad}</span><i>${sim > r.a && sim < r.b ? `<u style="left:${X(sim)}%"></u>` : ''}${x.pen.map(p => `<b style="left:${X(p.a)}%;width:${Math.max(.8, X(p.b) - X(p.a))}%;background:${TON[x.tur][1]}"></b>`).join('')}${x.k.map(k => `<em style="left:${X(k.t)}%"></em>`).join('')}</i></button>`).join('')}</div>
     <h2>Öne çıkan transitler</h2><p class="dim">Gezegenin hızı, doğum noktasının önemi ve açının türüne göre sıralandı.</p>${R.P.slice(0, n).map(kart).join('')}${R.P.length > n ? `<details><summary>Diğer ${R.P.length - n} transit</summary>${R.P.slice(n).map(x => `<button class="sat" data-t="${x.k[0]?.t ?? x.enT}">${g(x.p)}<span>${x.p.ad} ${asA(x)} ${x.h.ad}</span><span class="dim">${tarihK(x.k[0]?.t ?? x.enT)}</span><small>${x.anlam}.</small></button>`).join('')}</details>` : ''}`;
@@ -135,41 +135,56 @@ function donemYorum() {
   return h + `<h2>Arka plandaki gezegenler</h2>` + R.evler.map(e => sat([g(e.p), e.p.ad], `${e.ev.join(', ')}. ev`, `${bas(M.KISA[e.p.id])}: ${e.ev.slice(0, 3).map(v => M.EV[v - 1]).join('; ')}.`)).join('') + `<p class="dim" style="margin-top:16px">Tarihler hesaplanmış konumlardır. Yorumlar geleneksel sembolizmin özetidir, öngörü gücüne dair bilimsel kanıt yoktur; önemli kararları buna dayandırma.</p>`;
 }
 /* ---- para, iş, ilişkiler, aile ---- */
+/* durum simgeleri: güneş, bulut, rüzgâr, yağmur, fırtına */
+const BUL = '<path d="M7 17a4.5 4.5 0 0 1 .4-9A6 6 0 0 1 19 9.6 3.8 3.8 0 0 1 18.500 17z" fill="currentColor"/>';
+const SIM = {
+  d: '<g class="gn"><circle cx="12" cy="12" r="4.6" fill="currentColor"/><path d="M12 1.500v3M12 19.500v3M1.500 12h3M19.500 12h3M4.600 4.600l2.100 2.100M17.300 17.300l2.100 2.100M4.600 19.400l2.100-2.100M17.300 6.700l2.100-2.100" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></g>',
+  s: `<g class="bl" transform="translate(0 0)">${BUL}</g>`,
+  c: '<g class="rz" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M2 9h12a3 3 0 1 0-3-3"/><path d="M2 14h17a3 3 0 1 1-3 3"/><path d="M4 19h7"/></g>',
+  z: `<g transform="translate(0 -3)">${BUL}</g><path class="yg" d="M8 17l-1.500 4M12.500 17L11 21M17 17l-1.500 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`,
+  f: `<g transform="translate(0 -4)">${BUL}</g><path class="sm" d="M13 13l-4 5.500h3L10.500 23.500 16 17.500h-3.200L15 13z" fill="#ffd76a"/>`,
+};
+const simge = k => `<svg class="sim" viewBox="0 0 24 24" aria-hidden="true" style="color:${DURUM[k][1]}">${SIM[k]}</svg>`;
 function alanCumle(s, i, R) {
-  const a = ALAN[i], d = durum(s), de = AL.neden(s.td, R.gun, i, 0), ze = AL.neden(s.tz, R.gun, i, 1);
-  return [a.m[d], s.md >= 25 ? `Destek en çok ${tarihK(s.td)} civarında${de.length ? ` (${de.join(', ')})` : ''}.` : '', s.mz >= 25 ? `Zorlanma en çok ${tarihK(s.tz)} civarında${ze.length ? ` (${ze.join(', ')})` : ''}.` : ''].filter(Boolean).join(' ');
+  const a = ALAN[i], d = durum(s.od, s.oz), de = AL.neden(s.td, R.gun, i, 0), ze = AL.neden(s.tz, R.gun, i, 1);
+  return [a.m[d === 'f' ? 'z' : d], s.md >= 25 ? `Destek en çok ${tarihK(s.td)} civarında${de.length ? ` (${de.join(', ')})` : ''}.` : '', s.mz >= 25 ? `Zorlanma en çok ${tarihK(s.tz)} civarında${ze.length ? ` (${ze.join(', ')})` : ''}.` : ''].filter(Boolean).join(' ');
 }
-function alanSvg(s, r, sim) {
-  const n = s.t.length - 1, y = (v, k) => (48 - k * v * .46).toFixed(1), yol = (v, k) => `M0 48${v.map((q, i) => `L${(i / n * 100).toFixed(2)} ${y(q, k)}`).join('')}L100 48Z`;
-  return `<svg viewBox="0 0 100 96" preserveAspectRatio="none" aria-hidden="true" style="width:100%;height:100%;display:block"><path d="${yol(s.d, 1)}" fill="#4fd8ca"/><path d="${yol(s.z, -1)}" fill="#ff6a52"/><path d="M0 48H100" stroke="#f6f8ff" stroke-width="1" vector-effect="non-scaling-stroke"/>${sim > r.a && sim < r.b ? `<path d="M${(sim - r.a) / (r.b - r.a) * 100} 0V96" stroke="#f6f8ff" stroke-width="2" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>` : ''}</svg>`;
-}
-function alanYorum(r, R, X, sim) {
-  const Z = AL.seri(r.a, r.b), cb = (a, v, c) => `<div class="alb"><span>${a}</span><i><b style="width:${v}%;background:${c}"></b></i><span>${v}</span></div>`;
-  return `<h2>Para, iş, ilişkiler, aile</h2><p class="dim">Çizginin üstü destek, altı zorlanma. Ölçek kendi haritana göre: 100, ömür boyu seyrinde en yoğun %5'lik düzey. Çubuklar dönem ortalaması. Grafiğe dokununca o güne gider.</p>`
-    + ALAN.map((a, i) => { const s = Z[i], z = AL.zemin[i]; return `<div class="art" id="al-${a.id}"><h3>${a.ad}</h3>${cb('Destek', s.od, '#4fd8ca')}${cb('Zorlanma', s.oz, '#ff6a52')}<button class="alg" data-alg="${r.a},${r.b}" aria-label="${a.ad} grafiği, dönem boyunca destek ve zorlanma">${alanSvg(s, r, sim)}</button><div class="alu"><span>${tarihK(r.a)}</span><span>${tarihK(r.b - 1)}</span></div>
+const dilimAd = q => { const d = new Date(q.a), y = d.getFullYear(); return q.tip === 'gun' ? `${kisaT(q.a)} ${GUN[d.getDay()]}` : q.tip === 'hafta' ? `${kisaT(q.a)} – ${kisaT(q.b - 1)}` : q.tip === 'ay' ? `${AY[d.getMonth()]} ${y}` : q.tip === 'ceyrek' ? `${AY[d.getMonth()]} – ${AY[d.getMonth() + 2]} ${y}` : String(y); };
+let alK = null; // ekrandaki dönem: canlı güncelleme için
+function alanYorum(r, R) {
+  const Z = AL.seri(r.a, r.b), Q = []; for (let q = dilim(r.a, R.gun); q.a < r.b; q = dilim(q.b + 36e5, R.gun)) Q.push(q); const V = Q.map(q => AL.ort(q, R.gun)); alK = { r, gun: R.gun, Q, V, Z };
+  const kis = (q, i) => { const d = new Date(q.a); return q.tip === 'gun' ? (Q.length <= 10 ? GK[d.getDay()] : (d.getDate() - 1) % 7 ? '' : d.getDate()) : q.tip === 'hafta' ? (Q.length <= 9 || i % 2 === 0 ? `${d.getDate()}.${d.getMonth() + 1}` : '') : q.tip === 'ay' ? (Q.length <= 12 ? (kap900() || i % 2 === 0 ? AY[d.getMonth()].slice(0, 3) : '') : i % 3 ? '' : AY[d.getMonth()].slice(0, 3)) : q.tip === 'ceyrek' ? (d.getMonth() ? '' : String(d.getFullYear())) : (Q.length <= 8 || i % 3 === 0 ? String(d.getFullYear()) : ''); };
+  return `<h2>Para, iş, ilişkiler, aile</h2><p class="dim">Her kutu ${{ gun: 'bir gün', hafta: 'bir hafta', ay: 'bir ay', ceyrek: 'üç ay', yil: 'bir yıl' }[Q[0].tip]}. Kutuya dokun, o tarihe git.</p>
+    <div class="lej">${Object.keys(DURUM).map(k => `<span>${simge(k)}${DURUM[k][0]}</span>`).join('')}</div>
+    <div class="tkv" style="--n:${Q.length};--bos:${Q.length > 20 ? 1 : 3}px"><span></span>${Q.map((q, i) => `<small>${kis(q, i)}</small>`).join('')}${ALAN.map((a, i) => `<span>${a.kisa}</span>${Q.map((q, j) => { const [d, z] = V[j][i], k = durum(d, z); return `<button data-dl="${j}" style="background:${DURUM[k][1]}" aria-label="${a.ad}, ${dilimAd(q)}: ${DURUM[k][0]}"></button>`; }).join('')}`).join('')}</div>
+    <p id="dlN" class="dln"></p>`
+    + ALAN.map((a, i) => { const s = Z[i], z = AL.zemin[i], k = durum(s.od, s.oz); return `<div class="art" id="al-${a.id}"><h3>${a.ad}</h3><p>Dönem geneli: <b>${DURUM[k][0]}</b></p>
+      <div class="cbk"><div class="cbs"><span>Zorlanma</span><span id="cs${i}"></span><span>Destek</span></div><div class="cbb"><i><u id="cz${i}"></u><em style="right:${s.oz}%"></em></i><i><u id="cd${i}"></u><em style="left:${s.od}%"></em></i></div></div>
       <p>${alanCumle(s, i, R)}</p><p><b class="y">Fırsat:</b> ${a.f}. <b class="z">Dikkat:</b> ${a.k}.</p><p class="dim">Doğum zemini: ${a.ana}. ev ${S.SIGNS[z.burc]} burcunda, yöneticisi ${z.y.ad} ${z.y.ev}. evde.${z.icinde.length ? ` Bu evde ${z.icinde.map(p => p.ad).join(', ')} var.` : ''}</p></div>`; }).join('')
-    + `<p class="dim" style="margin-top:12px">Bu bölüm yatırım, iş ya da ilişki tavsiyesi değildir; geleneksel ev ve yönetici eşleştirmesinin özetidir.</p>`;
+    + `<p class="dim" style="margin-top:12px">Çubuklar seçili kutunun değeri, beyaz çizgi dönem ortalaması. Uzunluk kendi haritana göre: tam dolu çubuk, ömür boyu seyrinde en yoğun %5'lik düzey. Bu bölüm yatırım, iş ya da ilişki tavsiyesi değildir; geleneksel ev ve yönetici eşleştirmesinin özetidir.</p>`;
 }
-/* zaman yolu ve harita üzerindeki mini grafik */
-const mini = $('mini'), mx = mini.getContext('2d');
+/* tarih değiştikçe takvimdeki sütun ve iki yana çubuklar güncellenir */
+function alanCanli() {
+  if (!alK || !$('dlN')) return; const { Q, V, Z } = alK, j = Q.findIndex(q => st.t >= q.a && st.t < q.b); if (alK.j === j) return; alK.j = j;
+  document.querySelectorAll('.tkv button').forEach(b => b.classList.toggle('on', +b.dataset.dl === j)); $('dlN').textContent = j < 0 ? 'Seçili tarih bu dönemin dışında; çubuklar dönem ortalamasını gösteriyor.' : `Seçili: ${dilimAd(Q[j])}`;
+  ALAN.forEach((a, i) => { const [d, z] = j < 0 ? [Z[i].od, Z[i].oz] : V[j][i], k = durum(d, z); $('cd' + i).style.width = d + '%'; $('cz' + i).style.width = z + '%'; $('cs' + i).innerHTML = simge(k) + DURUM[k][0]; });
+}
+/* zaman yolu ve harita üzerinde hava durumu gibi okunan dört simge */
+const mini = $('mini'); let miniK = '';
 function miniCiz() {
-  const v = !!(AL && st.ek.mini && st.v !== 'gunes'), kap = $('sahne'); if (kap.classList.contains('mg') !== v) { kap.classList.toggle('mg', v); SAHNE?.boyut(); }
-  const w = mini.clientWidth, h = mini.clientHeight; if (!v || !w) return; const q = Math.min(3, devicePixelRatio); if (mini.width !== Math.round(w * q) || mini.height !== Math.round(h * q)) { mini.width = Math.round(w * q); mini.height = Math.round(h * q); }
-  mx.setTransform(q, 0, 0, q, 0, 0); mx.clearRect(0, 0, w, h); const kol = w > 300 ? 4 : 2, sat = 4 / kol, cw = w / kol, ch = h / sat, N = 28, sp = Math.max(1, st.span) * DAY, ad = sp / N, i0 = Math.floor((st.t - sp / 2) / ad), k = kume(st.span), G = []; for (let i = 0; i <= N + 1; i++) G.push([(i0 + i) * ad, AL.an((i0 + i) * ad, k)]);
-  ALAN.forEach((a, i) => {
-    const x0 = (i % kol) * cw + 7, y0 = Math.floor(i / kol) * ch, W = cw - 14, m = y0 + 18 + (ch - 21) / 2, H = (ch - 21) / 2, X = t => x0 + ((t - st.t) / sp + .5) * W; mx.save(); mx.beginPath(); mx.rect(x0, y0, W, ch); mx.clip();
-    for (const [j, y, c] of [[0, -1, '#4fd8ca'], [1, 1, '#ff6a52']]) { mx.fillStyle = c; mx.beginPath(); mx.moveTo(X(G[0][0]), m); for (const [t, g] of G) mx.lineTo(X(t), m + y * Math.min(100, g[i][j]) / 100 * H); mx.lineTo(X(G.at(-1)[0]), m); mx.fill(); }
-    mx.fillStyle = '#93a5e4'; mx.fillRect(x0, m - .5, W, 1); mx.fillStyle = '#f6f8ff'; mx.fillRect(x0 + W / 2 - .75, y0 + 17, 1.5, ch - 20); mx.font = "14px 'Alegreya Sans',sans-serif"; mx.fillText(a.kisa, x0, y0 + 13); mx.restore();
-  });
+  const v = !!(AL && st.ek.mini && st.v !== 'gunes'), kap = $('sahne'); if (kap.classList.contains('mg') !== v) { kap.classList.toggle('mg', v); SAHNE?.boyut(); } if (!v) return;
+  const gun = alK && $('dlN') && st.t >= alK.r.a && st.t < alK.r.b ? alK.gun : st.span, D = AL.ort(dilim(st.t, gun), gun).map(x => durum(...x)), y = D.join(''); if (y === miniK && mini.childElementCount) return; miniK = y;
+  if (!mini.childElementCount) mini.innerHTML = ALAN.map((a, i) => `<button data-al="${i}"><span class="ms"></span><span><b>${a.kisa}</b><small></small></span></button>`).join('');
+  [...mini.children].forEach((b, i) => { if (b.dataset.k === D[i]) return; b.dataset.k = D[i]; b.querySelector('.ms').innerHTML = simge(D[i]); b.querySelector('small').textContent = DURUM[D[i]][0]; b.setAttribute('aria-label', `${ALAN[i].ad}: ${DURUM[D[i]][0]}, yorumunu aç`); });
 }
-mini.addEventListener('click', e => { const b = mini.getBoundingClientRect(), kol = b.width > 300 ? 4 : 2, i = Math.floor((e.clientX - b.left) / b.width * kol) + kol * Math.floor((e.clientY - b.top) / b.height * 4 / kol); st.p = 'yorum'; st.ym = 'donem'; duzen = null; ayarYaz(); panel(); cetvel(); const h = $('al-' + ALAN[Math.min(3, i)].id); if (h) $('pan').scrollTop += h.getBoundingClientRect().top - $('pan').getBoundingClientRect().top - 8; });
+mini.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.p = 'yorum'; st.ym = 'donem'; duzen = null; ayarYaz(); panel(); cetvel(); const h = $('al-' + ALAN[+b.dataset.al].id); if (h) $('pan').scrollTop += h.getBoundingClientRect().top - $('pan').getBoundingClientRect().top - 8; });
 function raporMetin() {
   const r = aralik(), R = raporAl(r), n = DERS[st.rap.tur]; return [`${harita.kisi.ad}: ${trh(r.a)} – ${trh(r.b - 1)} transit yorumu`, '', ozet(R), '', ...AL.seri(r.a, r.b).map((s, i) => `${ALAN[i].ad} (destek ${s.od}, zorlanma ${s.oz}): ${alanCumle(s, i, R)}`), '', ...R.P.slice(0, n).flatMap(x => [`${x.p.ad} ${x.asp.ad} ${x.h.ad}`, `Etki: ${penT(x)}. ${kesT(x)}`, yoz(x), `Fırsat: ${x.firsat}. Dikkat: ${x.dikkat}.`, '']), ...R.evre.map(e => `${kisaT(e.t)} ${saat(e.t)}: ${e.ad} ${M.DE[Math.floor(e.lon / 30)]}, ${e.ev}. ev${e.tut ? ', ' + e.tut : ''}`), '', 'Geleneksel sembolizmin özetidir; bilimsel öngörü değildir.'].join('\n');
 }
 /* seçilen dönemi çizelgeye ve 3D görünüme sığdır */
 function donemGoster() { ayarYaz(); const r = aralik(); if (!r) return panel(); st.span = Math.max(1, Math.min(30681, (r.b - r.a) / DAY * 1.15)); const n = Date.now(); panel(); git(n >= r.a && n < r.b ? n : r.a); }
 const bas = s => s[0].toLocaleUpperCase('tr') + s.slice(1), kisaT = (t, y) => { const d = new Date(t); return y ? `${AY[d.getMonth()]} ${d.getFullYear()}` : `${d.getDate()} ${AY[d.getMonth()]}`; };
-function panel(koru) { const e = $('pan'), y = e.scrollTop; e.innerHTML = P[st.p](); e.scrollTop = koru ? y : 0; document.querySelectorAll('#sek button').forEach(b => b.setAttribute('aria-selected', b.dataset.p === st.p)); }
+function panel(koru) { const e = $('pan'), y = e.scrollTop; e.innerHTML = P[st.p](); e.scrollTop = koru ? y : 0; if (alK) alK.j = null; if (AL) alanCanli(); document.querySelectorAll('#sek button').forEach(b => b.setAttribute('aria-selected', b.dataset.p === st.p)); }
 function formOku() { duzen = { ...duzen, ad: $('fAd').value.trim(), tarih: $('fTarih').value, saat: $('fSaat').value.slice(0, 5), yer: $('fYer').value.trim(), lat: +$('fLat').value, lng: +$('fLng').value, fark: Math.round(+$('fFark').value * 60) }; }
 $('pan').addEventListener('input', e => {
   if (!/^f/.test(e.target.id)) return; const s = M.SEHIR.find(s => s.ad.toLocaleLowerCase('tr') === $('fYer').value.trim().toLocaleLowerCase('tr'));
@@ -188,7 +203,7 @@ $('pan').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (b.id === 'yedK') { const x = JSON.stringify(kisiler); $('yedek').value = x; navigator.clipboard.writeText(x).then(() => { $('yedN').textContent = `${kisiler.length} kayıt kopyalandı.`; }, () => { $('yedek').select(); $('yedN').textContent = 'Kopyalanamadı; metni elle seçip kopyala.'; }); return; }
   if (b.id === 'yedY') { let l = null; try { l = JSON.parse($('yedek').value); } catch { } l = Array.isArray(l) ? l.filter(gecerli).map(({ id, ad, tarih, saat, yer, lat, lng, fark, tz }) => ({ id, ad, tarih, saat, yer: String(yer ?? ''), lat, lng, fark, ...(tz ? { tz: String(tz) } : {}) })) : []; if (!l.length) { $('yedN').textContent = 'Geçerli kayıt bulunamadı. Metnin tamamını yapıştırdığından emin ol.'; return; } for (const k of l) { const i = kisiler.findIndex(x => x.id === k.id); i < 0 ? kisiler.push(k) : kisiler[i] = k; kaydet(k); } haritaKur(); $('yedN').textContent = `${l.length} kayıt yüklendi.`; return; }
-  if (d.alg) { const [a, z] = d.alg.split(',').map(Number), q = b.getBoundingClientRect(), o = e.detail ? (e.clientX - q.left) / q.width : .5; okuma(false); git(a + (z - a) * Math.max(0, Math.min(1, o))); return; }
+  if (d.dl !== undefined) { const q = alK.Q[+d.dl]; git(Math.max(alK.r.a, Math.min(alK.r.b - 6e4, (q.a + q.b) / 2))); return; }
   if (d.ym) { st.ym = d.ym; ayarYaz(); panel(); return; }
   if (d.tur) { st.rap = { ...st.rap, tur: d.tur }; if (d.tur === 'ozel' && !st.rap.a) { const n = new Date(); st.rap.a = iso(n); n.setMonth(n.getMonth() + 3); st.rap.b = iso(n); } donemGoster(); return; }
   if ('oynatr' in d) { okuma(false); const r = aralik(); if (!r) return; st.span = Math.max(1, Math.min(30681, (r.b - r.a) / DAY * 1.15)); st.t = r.a; oynat(true); st.bit = r.b; return; }
@@ -237,7 +252,7 @@ function kaydet(k) { yerel(); koleksiyon?.doc(k.id).set(k).catch(() => { }); }
 const hiz = () => { const x = $('hiz').value / 100; return st.span * DAY * Math.pow(10, -2.6 + x * 2.2); }; // ms / saniye
 function hizYazi() { const g = hiz() / DAY; return 'saniyede ' + (g < 1 / 24 ? `${Math.max(1, Math.round(g * 1440))} dakika` : g < 1 ? `${(g * 24).toFixed(g < .4 ? 1 : 0).replace('.', ',')} saat` : g < 45 ? `${g.toFixed(g < 10 ? 1 : 0).replace('.', ',')} gün` : g < 540 ? `${(g / 30.44).toFixed(1).replace('.', ',')} ay` : `${(g / 365.25).toFixed(1).replace('.', ',')} yıl`); }
 const IK = { 1: '<svg viewBox="0 0 20 20"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg>', 0: '<svg viewBox="0 0 20 20"><path d="M5 2l13 8-13 8z"/></svg>' };
-function oynat(v) { st.oyna = v; st.bit = 0; $('oyna').innerHTML = IK[+v]; $('oyna').setAttribute('aria-label', v ? 'Durdur' : 'Oynat'); if (v) SAHNE?.uyan(); else dur(); ciz(); }
+function oynat(v) { st.oyna = v; document.body.classList.toggle('oyn', v); st.bit = 0; $('oyna').innerHTML = IK[+v]; $('oyna').setAttribute('aria-label', v ? 'Durdur' : 'Oynat'); if (v) SAHNE?.uyan(); else dur(); ciz(); }
 // hareket bitince: kişi yoksa göğün haritasını o ana göre yeniden kur
 function dur() { if (!harita.kisi && Math.abs(st.t - harita.t) > 6e4) haritaKur(true); else if (st.p === 'gun') panel(true); }
 let durZ = 0; const durSonra = () => { clearTimeout(durZ); durZ = setTimeout(dur, 220); };
@@ -290,14 +305,14 @@ function ciz() {
   const yas = k ? Math.floor((st.t - harita.t) / YIL + 1e-6) : -1; $('alt').textContent = `${kap900() ? GUN[d.getDay()] : GK[d.getDay()]} ${saat(st.t)}` + (k ? `, ${k.ad}${yas >= 0 ? ` ${yas} yaşında` : ''}` : '');
   $('hizY') || $('zaman').insertAdjacentHTML('beforeend', '<div id="hizY"></div>'); $('hizY').textContent = st.oyna ? hizYazi() : '';
   for (const [q, a, v] of [['#ara button', 's', st.span], ['#gor button,#gor2 button', 'v', st.v]]) document.querySelectorAll(q).forEach(b => b.setAttribute('aria-pressed', b.dataset[a] === String(v)));
-  $('kat').value = st.kat; $('kat').style.display = st.v === 'harita' && k ? '' : 'none'; if (st.v === 'gunes') $('alt').textContent = 'Yönler gerçek, uzaklıklar sıkıştırılmış'; cetvel(); miniCiz(); SAHNE?.guncelle();
+  $('kat').value = st.kat; $('kat').style.display = st.v === 'harita' && k ? '' : 'none'; if (st.v === 'gunes') $('alt').textContent = 'Yönler gerçek, uzaklıklar sıkıştırılmış'; cetvel(); if (AL) alanCanli(); miniCiz(); SAHNE?.guncelle();
 }
 export function adim(dt) { if (st.oyna) { st.t += hiz() * dt; if (st.bit && st.t >= st.bit) { st.t = st.bit - 6e4; oynat(false); return false; } ciz(); const n = performance.now(); if (st.p === 'gun' && n - sonP > 600) { sonP = n; panel(true); } } return st.oyna; }
 /* ---- açılış ---- */
 window.claude?.hot?.snapshot?.(() => ({ t: st.t, duzen, p: st.p }));
 const bd = window.claude?.hot?.data; if (bd?.t) { st.t = bd.t; duzen = bd.duzen; st.p = bd.p; }
 const bugun = new Date(); $('tarihG').value = `${bugun.getFullYear()}-${String(bugun.getMonth() + 1).padStart(2, 0)}-${String(bugun.getDate()).padStart(2, 0)}`;
-$('oyna').innerHTML = IK[0]; boyla(); addEventListener('resize', boyla); haritaKur(); new ResizeObserver(() => cetvel()).observe(cet); new ResizeObserver(() => miniCiz()).observe(mini);
+$('oyna').innerHTML = IK[0]; boyla(); addEventListener('resize', boyla); haritaKur(); new ResizeObserver(() => cetvel()).observe(cet);
 kur({ konum, kap: $('sahne'), et: $('et'), st, tikler, adim, ilerle: (a, b) => { $('yukY').textContent = `Usturlap hazırlanıyor, ${(a / 1048576).toFixed(1)} / ${(b / 1048576).toFixed(1)} MB`; } })
   .then(s => { SAHNE = window.__S = s; s.harita(harita); ciz(); $('yuk').style.opacity = 0; setTimeout(() => $('yuk').remove(), 800); })
   .catch(e => { console.error(e); $('yukY').textContent = '3D görünüm bu cihazda açılamadı. Hesaplar ve tablolar çalışıyor.'; });
