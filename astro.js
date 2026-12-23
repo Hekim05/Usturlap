@@ -64,6 +64,12 @@ export function lon(id, t) {
 // Güneş'in tepede olduğu nokta (coğrafi enlem ve boylam)
 export function gunesYer(t) { const l = lon('sun', t) * D, e = 23.4386 * D; return { lat: Math.asin(Math.sin(l) * Math.sin(e)) / D, lng: wrap(Math.atan2(Math.sin(l) * Math.cos(e), Math.cos(l)) / D - globalThis.Astronomy.SiderealTime(new Date(t)) * 15) }; }
 export const gunesBoy = (t, lat, lng) => { const g = gunesYer(t); return Math.asin(Math.sin(lat * D) * Math.sin(g.lat * D) + Math.cos(lat * D) * Math.cos(g.lat * D) * Math.cos((lng - g.lng) * D)) / D; };
+/* Jüpiter ve Satürn'ün kendi çerçevesinde (y: kuzey kutbu) Güneş ve Dünya yönü, dönüş açısı, Dünya'dan görülen eğim */
+export function gezYon(id, t) {
+  const ad = id === 'jupiter' ? 'Jupiter' : 'Saturn', T1 = A.MakeTime(new Date(t)), r = A.RotationAxis(ad, T1), v = o => [o.x, o.y, o.z], bir = a => { const l = Math.hypot(...a); return a.map(x => x / l); }, ic = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], ca = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const Y = bir(v(r.north)), X = bir(ca([0, 0, 1], Y)), Z = ca(X, Y), c = a => { const b = bir(a.map(x => -x)); return [ic(b, X), ic(b, Y), ic(b, Z)]; }, gunes = c(v(A.HelioVector(ad, T1))), dunya = c(v(A.GeoVector(ad, T1, true)));
+  return { gunes, dunya, don: mod(r.spin), egim: Math.asin(dunya[1]) / D };
+}
 export const speed = (id, t) => wrap(lon(id, t + DAY / 4) - lon(id, t - DAY / 4)) * 2;
 const HKOD = {};
 function helyo(id, t) { // Chiron ve asteroitler: 40 günlük tablodan 6 noktalı ara değerleme

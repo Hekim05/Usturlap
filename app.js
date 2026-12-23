@@ -18,7 +18,7 @@ const g = p => p.g.length > 1 ? `<b>${p.g}</b>` : `<span class="g" style="color:
 const LO = Date.UTC(1801, 0, 1), HI = Date.UTC(2199, 0, 1);
 const EKB = [['chiron', 'Chiron'], ['lilith', 'Lilith'], ['ast', 'Asteroitler'], ['yil', 'Sabit yıldızlar'], ['mini', 'Mini grafik'], ['an', 'Açı anı']];
 
-const st = { t: Date.now(), v: 'yol', kat: 'i', span: 4383, oyna: false, p: 'gun', orb: 1.5, evs: 'P', kisi: null, birim: 'gun', say: 25, ikinci: null, rg: '', yk: false, gy: 0, konum: 'Ankara', ym: 'donem', rap: { tur: 'ay', a: '', b: '' }, ek: { chiron: true, lilith: true, ast: true, yil: true } };
+const st = { t: Date.now(), v: 'yol', kat: 'i', span: 4383, oyna: false, p: 'gun', orb: 1.5, evs: 'P', kisi: null, birim: 'gun', say: 25, ikinci: null, rg: '', yk: '', gy: 0, konum: 'Ankara', ym: 'donem', rap: { tur: 'ay', a: '', b: '' }, ek: { chiron: true, lilith: true, ast: true, yil: true } };
 try { Object.assign(st, JSON.parse(localStorage.usturlapAyar || '{}'), { t: Date.now(), oyna: false }); } catch { }
 st.ek.mini ??= true; st.ek.an ??= true;
 let kisiler = []; try { kisiler = JSON.parse(localStorage.usturlapKisiler || '[]'); } catch { }
@@ -241,9 +241,9 @@ const NEDEN = { mercury: "Merkür iç yörüngeden Dünya'yı geçiyor; bu yüzd
 let RG = null; const ser = $('serit'), sx = ser.getContext('2d');
 function rgKur(t) { const { a, b } = S.retro(st.rg, t), m = (b - a) * (st.rg === 'venus' || st.rg === 'mars' ? .75 : .55), n = 90, p = []; let l0 = null; for (let i = 0; i <= n; i++) { const x = a - m + (b - a + 2 * m) * i / n, l = S.lon(st.rg, x); l0 = l0 === null ? l : l0 + S.wrap(l - l0); p.push([x, l0]); } RG = { id: st.rg, a, b, s: a - m, e: b + m, p, mn: Math.min(...p.map(q => q[1])), mx: Math.max(...p.map(q => q[1])) }; }
 function rgBasla() { rgKur(st.t); st.span = Math.max(31, (RG.e - RG.s) / DAY); st.t = RG.s; oynat(true); st.bit = RG.e; st.hz = (RG.e - RG.s) / 15; ciz(); }
-const gunDurum = () => { const k = konum(), a = S.gunesBoy(st.t, k.lat, k.lng); return `${k.ad}: ${a > -.83 ? 'gündüz' : a > -6 ? 'alacakaranlık' : 'gece'}`; };
+const gunDurum = () => { if (st.yk === 'jupiter') return 'Bir günü 9 sa 55 dk'; if (st.yk === 'saturn') return `Halka eğimi ${Math.abs(S.gezYon('saturn', st.t).egim).toFixed(0)}°`; const k = konum(), a = S.gunesBoy(st.t, k.lat, k.lng); return `${k.ad}: ${a > -.83 ? 'gündüz' : a > -6 ? 'alacakaranlık' : 'gece'}`; };
 function rgCiz() {
-  const v = st.v === 'gunes' && !!st.rg; $('rgs').style.display = st.v === 'gunes' ? '' : 'none'; $('rgs').value = st.yk ? 'earth' : st.rg; if ($('sahne').classList.contains('rg') !== v) { $('sahne').classList.toggle('rg', v); SAHNE?.boyut(); } if (!v) return;
+  const v = st.v === 'gunes' && !!st.rg; $('rgs').style.display = st.v === 'gunes' ? '' : 'none'; if (st.yk === true) st.yk = 'earth'; $('rgs').value = st.yk ? (st.yk === 'earth' ? 'earth' : st.yk + '-y') : st.rg; if ($('sahne').classList.contains('rg') !== v) { $('sahne').classList.toggle('rg', v); SAHNE?.boyut(); } if (!v) return;
   if (!RG || RG.id !== st.rg || st.t < RG.s - DAY || st.t > RG.e + DAY) rgKur(st.t); const w = ser.clientWidth, h = ser.clientHeight; if (!w) return; const q = Math.min(3, devicePixelRatio); if (ser.width !== Math.round(w * q) || ser.height !== Math.round(h * q)) { ser.width = Math.round(w * q); ser.height = Math.round(h * q); } sx.setTransform(q, 0, 0, q, 0, 0); sx.clearRect(0, 0, w, h);
   const { p, mn, mx, a, b, s, e } = RG, pay = (mx - mn) * .12, X = l => 16 + (l - mn + pay) / (mx - mn + 2 * pay) * (w - 32), Y = t => 42 + (t - s) / (e - s) * (h - 66), f = "'Alegreya Sans',sans-serif", ad = S.BODIES.find(x => x.id === st.rg).ad, geri = st.t >= a && st.t <= b;
   sx.font = `700 16px ${f}`; sx.textAlign = 'left'; sx.fillStyle = geri ? '#ff8a72' : '#4fd8ca'; sx.fillText(`${ad} ${geri ? 'geri gidiyor' : 'ileri gidiyor'}`, 14, 20); sx.font = `14px ${f}`; sx.fillStyle = '#b7c4ee'; sx.textAlign = 'right'; sx.fillText(`${kisaT(a)} – ${trh(b)}`, w - 14, 20);
@@ -363,7 +363,7 @@ $('birim').value = st.birim; $('birim').onchange = e => { st.birim = e.target.va
 addEventListener('keydown', e => { if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.altKey || e.ctrlKey || e.metaKey) return; if (e.key === 'ArrowLeft') adimla(-1); if (e.key === 'ArrowRight') adimla(1); });
 function git(t) { const a = st.t, s = performance.now(), sakin = matchMedia('(prefers-reduced-motion:reduce)').matches; if (st.oyna) oynat(false); const f = n => { const k = sakin ? 1 : Math.min(1, (n - s) / 900), e = k * k * (3 - 2 * k); st.t = a + (t - a) * e; ciz(); if (k < 1) requestAnimationFrame(f); else dur(); }; f(s); }
 $('oyna').onclick = () => { if (!st.oyna && st.v === 'gunes' && st.rg && RG && (st.t >= RG.e - DAY || st.t < RG.s)) { st.t = Math.min(st.t, RG.b - DAY); rgBasla(); } else oynat(!st.oyna); };
-$('rgs').onchange = e => { if (st.yk && e.target.value !== 'earth') st.span = 4383; st.yk = e.target.value === 'earth'; st.rg = st.yk ? '' : e.target.value; ayarYaz(); if (st.oyna) oynat(false); if (st.yk) st.span = 1; if (st.rg) rgBasla(); else { RG = null; ciz(true); } }; $('hiz').oninput = () => { st.hz = 0; ciz(); }; $('bugun').onclick = () => git(Date.now());
+$('rgs').onchange = e => { const yv = e.target.selectedOptions[0].dataset.yk ? e.target.value.replace('-y', '') : ''; if (st.yk && !yv) st.span = 4383; st.yk = yv; st.rg = yv ? '' : e.target.value; ayarYaz(); if (st.oyna) oynat(false); if (st.yk) st.span = 1; if (st.rg) rgBasla(); else { RG = null; ciz(true); } }; $('hiz').oninput = () => { st.hz = 0; ciz(); }; $('bugun').onclick = () => git(Date.now());
 $('ara').onclick = e => { if (e.target.dataset.s) { st.span = +e.target.dataset.s; if (st.span === 1) $('birim').value = st.birim = 'saat'; ayarYaz(); ciz(true); } };
 $('gor').onclick = $('gor2').onclick = e => { if (e.target.dataset.v) { st.v = e.target.dataset.v; ayarYaz(); ciz(true); } };
 $('kat').onchange = e => { st.kat = e.target.value; ayarYaz(); ciz(true); };
