@@ -1,4 +1,4 @@
-// Yaşam alanları: para, iş, ilişkiler, aile. Transitlerin destek ve zorlanma payını ayrı ayrı ölçer; tek bir "iyi/kötü" puanı vermez.
+// Yaşam alanları: para, iş, ilişkiler, aile. Transitlerin destek ve emek payını ayrı ayrı ölçer; tek bir "iyi/kötü" puanı vermez.
 import * as S from './astro.js';
 const DAY = 864e5, YIL = 365.25 * DAY;
 /* ev: hangi doğum evleri, gez: hangi noktalar konunun göstergesi (geleneksel eşleştirme), ana: yöneticisine bakılan ev */
@@ -30,22 +30,29 @@ export function alanlar(ch) {
   }
   const olc = {}; /* 100: bu haritanın 84 yıllık seyrinde en yoğun %5'lik düzey */
   const olcek = k => olc[k] ??= (() => { const h = [...Array(300)].map((_, i) => ham(ch.t + (i + .5) * 84 * YIL / 300, k)); return ALAN.map((_, i) => h.flatMap(x => x[i]).sort((a, b) => a - b)[Math.floor(600 * .95)] || 1); })();
-  const dl = new Map(), bel = new Map(); /* ızgara noktaları saklanır, oynatırken yalnızca yeni noktalar hesaplanır */
+  const ref = {}, dl = new Map(), bel = new Map(); /* ızgara noktaları saklanır, oynatırken yalnızca yeni noktalar hesaplanır */
   const an = (t, k) => { const c = k + t; let v = bel.get(c); if (!v) { const m = olcek(k); v = ham(t, k).map((x, i) => x.map(y => y / m[i] * 100)); if (bel.size > 4000) bel.clear(); bel.set(c, v); } return v; };
   const zemin = ALAN.map((a, i) => { const s = Math.floor(S.mod(ch.cusps[a.ana - 1]) / 30), y = ch.pts.find(p => p.id === yon[i]); return { burc: s, y, icinde: ch.pts.filter(p => p.ev === a.ana && S.BODIES.some(b => b.id === p.id)) }; });
   return {
-    an, zemin,
-    /* bir takvim diliminin ortalaması: her alan için [destek, zorlanma] */
-    ort(q, gun) { const k = kume(gun), c = k + q.a + q.tip; let v = dl.get(c); if (!v) { v = ALAN.map(() => [0, 0]); for (let i = 0; i < q.n; i++) an(q.a + (q.b - q.a) * (i + .5) / q.n, k).forEach((x, j) => { for (const y of [0, 1]) v[j][y] += Math.min(100, x[y]) / q.n; }); v = v.map(x => x.map(Math.round)); dl.set(c, v); } return v; },
-    /* t anında i alanını en çok besleyen iki transit; y: 0 destek, 1 zorlanma */
-    neden(t, gun, i, y) { const l = []; ham(t, kume(gun), (j, id, p, asp, d, z) => { if (j === i && [d, z][y] > .5) l.push([[d, z][y], `${S.BODIES.find(b => b.id === id).ad} ${asp.ad} ${p.ad}`]); }); return l.sort((a, b) => b[0] - a[0]).slice(0, 2).map(x => x[1]); },
+    an, zemin, ilgi: (id, i) => ilgi[T.findIndex(p => p.id === id)]?.[i] || 0,
+    /* bir takvim diliminin değeri: her alan için [destek, emek], kendi ömrünün olağanına göre 0-100 yüzdelik */
+    ort(q, gun) {
+      const k = kume(gun), c = k + q.a + q.tip; let v = dl.get(c); if (v) return v;
+      const h = (a, b, n) => { const r = ALAN.map(() => [0, 0]); for (let i = 0; i < n; i++) an(a + (b - a) * (i + .5) / n, k).forEach((x, j) => { r[j][0] += x[0] / n; r[j][1] += x[1] / n; }); return r; };
+      const R = ref[k + q.tip] ??= (() => { const l = [...Array(240)].map((_, i) => { const a = ch.t + (i + .5) * 84 * YIL / 240; return h(a, a + q.b - q.a, q.tip === 'gun' ? 1 : 4); }); return ALAN.map((_, j) => [0, 1].map(y => l.map(x => x[j][y]).sort((a, b) => a - b))); })();
+      const p = (l, x) => { let a = 0, b = 0; for (const y of l) { if (y < x) a++; if (y <= x) b++; } return Math.round((a + b) / 2 / l.length * 100); };
+      v = h(q.a, q.b, q.n).map((x, j) => [p(R[j][0], x[0]), p(R[j][1], x[1])]); dl.set(c, v); return v;
+    },
+    /* t anında i alanını en çok besleyen transitler; y: 0 destek, 1 emek */
+    neden(t, gun, i, y, n = 2) { const l = []; ham(t, kume(gun), (j, id, p, asp, d, z) => { if (j === i && [d, z][y] > .5) l.push({ v: [d, z][y], id, ad: `${S.BODIES.find(b => b.id === id).ad} ${asp.ad} ${p.ad}` }); }); return l.sort((a, b) => b.v - a.v).slice(0, n); },
+    yon: (id, asp) => asp.a === 0 ? (KAV[id] >= .5 ? 0 : 1) : asp.k === 'y' ? 0 : 1,
     /* a..b arasında n noktalı seri */
     seri(a, b, n = 60) { const k = kume((b - a) / DAY), t = [...Array(n + 1)].map((_, i) => a + (b - a) * i / n), v = t.map(x => an(x, k)); const kes = x => Math.min(100, x); return ALAN.map((_, i) => { const D = v.map(x => x[i][0]), Z = v.map(x => x[i][1]), d = D.map(kes), z = Z.map(kes), o = x => Math.round(x.reduce((p, q) => p + q, 0) / x.length), e = x => t[x.indexOf(Math.max(...x))]; return { t, d, z, od: o(d), oz: o(z), td: e(D), tz: e(Z), md: Math.round(Math.max(...d)), mz: Math.round(Math.max(...z)) }; }); },
   };
 }
-/* tek kelimelik durum: takvim, simge ve çubuk aynı ölçütü kullanır */
-export const DURUM = { d: ['Destekli', '#4fd8ca'], s: ['Sakin', '#7f93d6'], c: ['Değişken', '#f3c969'], z: ['Zorlu', '#ff7a5c'], f: ['Çok zorlu', '#d3283f'] };
-export const durum = (d, z) => d < 18 && z < 18 ? 's' : d > z + 8 ? 'd' : z > d + 8 ? (z >= 75 ? 'f' : 'z') : 'c';
+/* tek kelimelik durum. d ve z, kişinin kendi ömür boyu dağılımındaki yüzdelik konumudur (50 = olağan); eşikler iki yön için aynıdır */
+export const DURUM = { D: ['Çok akıcı', '#1fcdb5', 'Çok akıcı'], d: ['Akıcı', '#8be8db', 'Akıcı'], s: ['Sakin', '#a3acc4', 'Sakin'], c: ['Hareketli', '#f3c969', 'Hareketli'], z: ['Emek isteyen', '#c3aefc', 'Emek ister'], Z: ['Yoğun emek', '#8f63f2', 'Yoğun emek'] };
+export const durum = (d, z) => d < 35 && z < 35 ? 's' : d > z + 20 ? (d >= 90 ? 'D' : 'd') : z > d + 20 ? (z >= 90 ? 'Z' : 'z') : 'c';
 /* t anını içeren takvim dilimi: dönem uzadıkça gün, hafta, ay, üç ay, yıl */
 export function dilim(t, gun) {
   const d = new Date(t), y = d.getFullYear(), m = d.getMonth(), g = d.getDate();

@@ -2,7 +2,7 @@
 import * as S from './astro.js';
 const A = globalThis.Astronomy, DAY = 864e5;
 /* Her gezegen için üç okuma: k kavuşum, y akışkan (altmışlık, üçgen), z zorlayan (kare, karşıt). [anlam, fırsat, dikkat] */
-const OKU = {
+export const OKU = {
   sun: { k: ['Dikkat birkaç günlüğüne bu konuya toplanır', 'görünür olmak, niyetini netleştirmek', 'her şeyi kendine bağlamak'], y: ['Bu konuda enerji ve destek kolay bulunur', 'konuşmak, başlatmak', 'kolaylığı ertelemeyle harcamak'], z: ['İrade ile bu konu kısa süre çekişir', 'neyin gerçekten önemli olduğunu ayırmak', 'gurur meselesi yapmak'] },
   moon: { k: ['Ruh hâli birkaç saat bu konuya döner', 'ihtiyacını fark etmek', 'anlık duyguyla karar vermek'], y: ['Birkaç saat duygu ile konu uyum içindedir', 'yakınlık kurmak', 'rehavet'], z: ['Birkaç saat gerginlik ya da kararsızlık öne çıkar', 'dinlenmek, beklemek', 'alınganlık'] },
   mercury: { k: ['Konuşmalar, yazışmalar ve fikirler bu konuya yoğunlaşır', 'yazmak, sormak, planlamak', 'ayrıntıda boğulmak'], y: ['Konuyu anlatmak ve anlaşmak kolaylaşır', 'görüşme, başvuru, öğrenme', 'yüzeysel geçmek'], z: ['Yanlış anlama ve düşünce ayrılığı artar', 'karşı görüşü duymak', 'aceleyle yazmak, belgeyi okumadan geçmek'] },
@@ -15,7 +15,7 @@ const OKU = {
   neptune: { k: ['Sınırlar yumuşar; sezgi ve hayal gücü bu konuya karışır', 'sanat, içe bakış, şefkat', 'belirsizlik, kendini kandırma'], y: ['İlham ve empati kolay akar', 'yaratıcı iş, gönüllülük', 'sözde kalan hayaller'], z: ['Netlik azalır, hayal ile gerçek karışabilir', 'yazılı teyit almak, ağırdan almak', 'varsayımla karar vermek'] },
   pluto: { k: ['Bu konuda köklü ve yavaş bir dönüşüm başlar', 'işlevini yitireni bırakmak', 'kontrolü zorlamak'], y: ['Derin bir yenilenme, dirençsiz ilerler', 'gücünü yapıcı kullanmak', 'değişimi fark etmeden geçirmek'], z: ['Güç ve kontrol konuları yüzeye çıkar', 'neyi bırakacağını görmek', 'inatlaşma, takıntı'] },
 };
-const KONU = { sun: 'kimliğin ve yaşam yönün', moon: 'duyguların ve güven ihtiyacın', mercury: 'düşünme ve iletişim biçimin', venus: 'sevgi ve değer anlayışın', mars: 'isteğin ve harekete geçme biçimin', jupiter: 'inancın ve büyüme alanın', saturn: 'sorumlulukların ve sınırların', uranus: 'özgürlük ihtiyacın', neptune: 'hayallerin ve sezgin', pluto: 'güçle ve değişimle ilişkin', chiron: 'eski yaran ve ondan öğrendiklerin', ac: 'kendini ortaya koyma biçimin', mc: 'mesleğin ve hedeflerin' };
+export const KONU = { sun: 'kimliğin ve yaşam yönün', moon: 'duyguların ve güven ihtiyacın', mercury: 'düşünme ve iletişim biçimin', venus: 'sevgi ve değer anlayışın', mars: 'isteğin ve harekete geçme biçimin', jupiter: 'inancın ve büyüme alanın', saturn: 'sorumlulukların ve sınırların', uranus: 'özgürlük ihtiyacın', neptune: 'hayallerin ve sezgin', pluto: 'güçle ve değişimle ilişkin', chiron: 'eski yaran ve ondan öğrendiklerin', ac: 'kendini ortaya koyma biçimin', mc: 'mesleğin ve hedeflerin' };
 const HIZ = { moon: .5, sun: 3, mercury: 2, venus: 2.4, mars: 4.5, jupiter: 7, saturn: 9, chiron: 5, uranus: 9, neptune: 8.5, pluto: 9.5 }, HEDEF = { sun: 3, moon: 3, ac: 3, mc: 2.8, mercury: 2, venus: 2, mars: 2, chiron: 1.1 }, ACW = [1.25, .6, 1.05, .8, 1.05];
 export const tur = asp => asp.a === 0 ? 'k' : asp.k;
 

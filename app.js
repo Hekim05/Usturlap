@@ -1,7 +1,8 @@
 // Usturlap arayüzü: durum, paneller, zaman çizelgesi, kayıt
 import * as S from './astro.js';
 import * as M from './metin.js';
-import { rapor } from './rapor.js';
+import { rapor, tur, OKU, KONU } from './rapor.js';
+import { AYR, SORU } from './ayrinti.js';
 import { ALAN, DURUM, alanlar, dilim, durum } from './alan.js';
 import { kur } from './sahne.js';
 const $ = i => document.getElementById(i), DAY = 864e5, YIL = 365.25 * DAY;
@@ -40,7 +41,7 @@ const P = {
     const A = S.houses(st.t, konum().lat, konum().lng), g0 = new Date(st.t); g0.setHours(0, 0, 0, 0); const g1 = new Date(g0); g1.setDate(g1.getDate() + 1);
     let h = `<h2>${trh(st.t)}, ${saat(st.t)}</h2><p class="dim">${f.ad}, Ay'ın %${Math.round(f.isik * 100)} kadarı aydınlık. ${r.length ? 'Geri giden: ' + r.map(b => b.ad).join(', ') + '.' : 'Geri giden gezegen yok.'}</p>` + sat(['<b class="y">AC</b>', 'O anki yükselen'], yer(A.ac)) + sat(['<b class="y">MC</b>', 'O anki tepe noktası'], yer(A.mc)) + `<p style="margin-top:12px"><label class="dim">Bulunduğun yer <select id="konum" style="background:var(--pan);min-height:44px;border:1px solid #4a64c8;padding:0 8px">${M.SEHIR.map(s => `<option ${s.ad === konum().ad ? 'selected' : ''}>${s.ad}</option>`).join('')}</select></label></p>`;
     if (!k) return h + `<p>Şu an yalnızca göğün o anki hâli görünüyor. Transitlerin sana göre hesaplanması için doğum bilgisi gerekiyor.</p><button class="ana" data-yeni>Doğum bilgisi gir</button>`;
-    h += T.length ? T.map(x => sat([g(x.p), `${x.p.ad} ${asA(x)} ${x.n.ad}`], `${x.orb.toFixed(1)}°`, `${x.yak ? 'Yaklaşıyor' : 'Uzaklaşıyor'}. ${bas(M.KISA[x.p.id])} ile ${M.KISA[x.n.id]}: ${M.ACI[S.ASPECTS.indexOf(x.asp)]}.`)).join('') : `<p>Bu tarihte ${st.orb}° içinde transit açı yok.</p>`;
+    h += T.length ? T.map(x => sat([g(x.p), `${x.p.ad} ${asA(x)} ${x.n.ad}`], `${x.orb.toFixed(1)}°`, `${x.yak ? 'Yaklaşıyor' : 'Uzaklaşıyor'}. ${OKU[x.p.id] && KONU[x.n.id] ? `${OKU[x.p.id][tur(x.asp)][0]}. Konu, ${KONU[x.n.id]}. Değerlendir: ${OKU[x.p.id][tur(x.asp)][1]}.` : `${bas(M.KISA[x.p.id])} ile ${M.KISA[x.n.id]}: ${M.ACI[S.ASPECTS.indexOf(x.asp)]}.`}`)).join('') : `<p>Bu tarihte ${st.orb}° içinde transit açı yok.</p>`;
     h += `<p style="margin-top:12px"><label class="dim">Orb <select id="orb" style="background:var(--pan);min-height:44px;border:1px solid #4a64c8;padding:0 8px">${[1, 1.5, 2, 3].map(o => `<option ${o === st.orb ? 'selected' : ''}>${o}</option>`).join('')}</select> derece</label></p>`;
     const o = S.exact(harita, [...S.BODIES.filter(b => b.id !== 'moon'), ...S.ekler(st.ek)].map(b => b.id), st.t, st.t + 30 * DAY, DAY / 2);
     const gs = S.exact(harita, [...S.BODIES, ...S.ekler(st.ek)].map(b => b.id), +g0, +g1, DAY / 12);
@@ -68,7 +69,7 @@ const P = {
     const s = Math.floor(harita.ac / 30);
     return `<h2>Haritanın okunuşu</h2><p class="dim">Geleneksel sembolizmin özeti. Her konumun güçlü ve zorlayıcı yanı eşit yer tutar. Astrolojinin olayları ya da kişiliği öngördüğüne dair bilimsel kanıt yok; bunu kesin hüküm değil, düşünme aracı olarak oku.</p>
     <div class="art"><h3>Yükselen ${S.SIGNS[s]}</h3><p>Dışarıya yansıyan tavır ${M.BURC[s][0]}.</p><p class="dim">Zorlayıcı yanı: ${M.BURC[s][1]}.</p></div>`
-      + harita.pts.map(p => { const b = Math.floor(p.lon / 30); return `<div class="art"><h3>${g(p)} ${p.ad} ${M.DE[b]}, ${p.ev}. evde</h3><p>${M.TEMA[p.id]}: ${M.BURC[b][0]}. En çok şu alanda görünür: ${M.EV[p.ev - 1]}.</p><p class="dim">Zorlayıcı yanı: ${M.BURC[b][1]}.${p.rx ? ' Geri gittiği için etkisi daha çok içe dönük okunur.' : ''}</p></div>`; }).join('')
+      + harita.pts.map(p => { const b = Math.floor(p.lon / 30); return `<div class="art"><h3>${g(p)} ${p.ad} ${M.DE[b]}, ${p.ev}. evde</h3><p>${M.TEMA[p.id]}: ${M.BURC[b][0]}. En çok şu alanda görünür: ${M.EV[p.ev - 1]}.</p><p class="dim">Zorlayıcı yanı: ${M.BURC[b][1]}.${p.rx ? ' Geri gittiği için etkisi daha çok içe dönük okunur.' : ''}</p>${S.BODIES.some(b => b.id === p.id) ? `<p><b class="y">Kendine sor:</b> ${SORU[p.ev - 1]}</p>` : ''}</div>`; }).join('')
       + `<h2>En sıkı açılar</h2>` + harita.asp.slice(0, 8).map(x => `<div class="art"><h3>${x.a.ad} ${asA(x)} ${x.b.ad}</h3><p>${bas(M.KISA[x.a.id])} ile ${M.KISA[x.b.id]}: ${M.ACI[S.ASPECTS.indexOf(x.asp)]}.</p></div>`).join('');
   },
   donem() {
@@ -105,16 +106,20 @@ function aralik() {
 }
 let rk = '', rv = null;
 function raporAl(r) { const k = JSON.stringify([r, harita.t, harita.ac, harita.used, st.ek.chiron]); if (k !== rk) { rv = rapor(harita, r.a, r.b, st.ek); rk = k; } return rv; }
-const TON = { k: ['Yoğunlaşma', '#f6f8ff'], y: ['Akış', '#4fd8ca'], z: ['Zorlanma', '#ff6a52'] };
+const TON = { k: ['Yoğunlaşma', '#f6f8ff'], y: ['Akış', '#4fd8ca'], z: ['Emek', '#ff6a52'] };
 const kesT = x => x.k.length ? 'Tam açı: ' + x.k.map(k => `${tarihK(k.t)}${k.rx ? ' (geri giderken)' : ''}`).join(', ') + '.' : `Bu aralıkta tam açı olmuyor, en yakın hâli ${tarihK(x.enT)} (${x.en.toFixed(1).replace('.', ',')}°).`;
 const tarihK = t => { const d = new Date(t); return raporYil ? `${kisaT(t)} ${d.getFullYear()}` : kisaT(t); }; let raporYil = false;
 const penT = x => { const p = x.pen, s = p[0], e = p.at(-1); return `${s.once ? 'dönem başından önce başlamış' : tarihK(s.a)} – ${e.sonra ? 'dönem sonrasında da sürüyor' : tarihK(e.b)}`; };
 const yoz = x => `${x.anlam}. Konu, ${x.konu}${x.ev ? `; doğum haritanda ${x.ev}. evde olduğu için şu alanda hissedilir: ${M.EV[x.ev - 1]}` : ''}.${x.gev !== x.ev ? ` Etki ${x.gev}. evden gelir: ${M.EV[x.gev - 1]}.` : ''}`;
+function alanEk(x) { // transitin en çok ilgilendirdiği yaşam alanı için bir cümle daha
+  const l = ALAN.map((a, i) => [AL.ilgi(x.h.id, i), i]).sort((a, b) => b[0] - a[0])[0]; if (l[0] < .35) return ''; const c = cumle(l[1], { id: x.p.id }, AL.yon(x.p.id, x.asp)); return c ? `<b>${ALAN[l[1]].ad} açısından:</b> ${c}` : '';
+}
+const gecis = x => x.k.length >= 3 ? ` Bu açı dönem içinde ${x.k.length} kez tamlanıyor: ilkinde konu açılır, ortada gözden geçirilir, sonuncusunda sonuca bağlanır.` : x.k.length === 2 ? ' Bu açı dönem içinde iki kez tamlanıyor; ilkinde görünen konu ikincisinde yeniden ele alınır.' : '';
 const DERS = { hafta: 6, ay: 8, yil: 12, gyil: 12, ozel: 12 };
 function ozet(R) {
   if (!R.P.length) return 'Bu aralıkta 1° içine giren belirgin bir transit yok; geleneksel okumada sakin bir dönem.';
   const t = R.denge, top = t.k + t.y + t.z, yz = Math.round(t.y / top * 100), zz = Math.round(t.z / top * 100), ana = R.P.slice(0, 3), d = [...R.dil].sort((a, b) => b.w - a.w)[0], son = d.b - 1;
-  return `Dönemin ana başlıkları: ${ana.map(x => `${x.p.ad} ${x.asp.ad} ${x.h.ad}`).join(', ')}. Ağırlığın %${zz} kadarı zorlayan, %${yz} kadarı akışkan açılarda${100 - yz - zz > 0 ? ', kalanı kavuşumlarda' : ''}; ${zz > yz + 15 ? 'emek ve öncelik seçmek isteyen bir dönem okunur.' : yz > zz + 15 ? 'desteği değerlendirmeye elverişli bir dönem okunur.' : 'destek ile zorlanma birbirine yakın.'}${d.w ? ` En yoğun bölüm: ${R.gun <= 10 ? tarihK(d.a) : `${tarihK(d.a)} – ${tarihK(son)}`}.` : ''}`;
+  return `Dönemin ana başlıkları: ${ana.map(x => `${x.p.ad} ${x.asp.ad} ${x.h.ad}`).join(', ')}. Ağırlığın %${zz} kadarı emek isteyen, %${yz} kadarı akıcı açılarda${100 - yz - zz > 0 ? ', kalanı kavuşumlarda' : ''}; ${zz > yz + 15 ? 'emek ve öncelik seçmek isteyen bir dönem okunur.' : yz > zz + 15 ? 'desteği değerlendirmeye elverişli bir dönem okunur.' : 'destek ile emek birbirine yakın.'}${d.w ? ` En yoğun bölüm: ${R.gun <= 10 ? tarihK(d.a) : `${tarihK(d.a)} – ${tarihK(son)}`}.` : ''}`;
 }
 function donemYorum() {
   if (!harita.kisi) return `<h2>Dönem transitleri</h2><p>Seçtiğin dönemi sana göre yorumlamak için doğum bilgisi gerekiyor.</p><button class="ana" data-yeni>Doğum bilgisi gir</button>`;
@@ -122,12 +127,12 @@ function donemYorum() {
   if (st.rap.tur === 'ozel') h += `<form id="arf"><label>Başlangıç<input type="date" id="rA" required min="1801-01-02" max="2198-12-30" value="${esc(st.rap.a)}"></label><label>Bitiş<input type="date" id="rB" required min="1801-01-02" max="2198-12-30" value="${esc(st.rap.b)}"></label><div class="t"><button class="ana">Bu aralığı yorumla</button></div><p class="t" id="rN" role="status"></p></form>`;
   if (!r) return h + (st.rap.tur === 'ozel' ? '<p class="dim">Başlangıç ve bitiş tarihini seç. En fazla 20 yıl.</p>' : '');
   raporYil = new Date(r.a).getFullYear() !== new Date(r.b - 1).getFullYear(); const R = raporAl(r), n = DERS[st.rap.tur], X = t => Math.max(0, Math.min(100, (t - r.a) / (r.b - r.a) * 100)), sim = Date.now();
-  const kart = x => `<div class="art"><h3>${g(x.p)} ${x.p.ad} ${asA(x)} ${x.h.ad}</h3><p class="dim">Etki: ${penT(x)}. ${kesT(x)}</p><p>${yoz(x)}</p><p><b class="y">Fırsat:</b> ${x.firsat}. <b class="z">Dikkat:</b> ${x.dikkat}.</p><button class="gitb" data-t="${x.k[0]?.t ?? x.enT}">Haritada göster</button></div>`;
+  const kart = x => `<div class="art"><h3>${g(x.p)} ${x.p.ad} ${asA(x)} ${x.h.ad}</h3><p class="dim">Etki: ${penT(x)}. ${kesT(x)}</p><p>${yoz(x)}${gecis(x)}</p>${alanEk(x) ? `<p>${alanEk(x)}</p>` : ''}<p><b class="y">Fırsat:</b> ${x.firsat}. <b class="z">Dikkat:</b> ${x.dikkat}.</p><button class="gitb" data-t="${x.k[0]?.t ?? x.enT}">Haritada göster</button></div>`;
   const enc = Math.max(...R.dil.map(d => d.w), 1);
   h += `<h2>${trh(r.a)} – ${trh(r.b - 1)}</h2><p>${ozet(R)}</p><p><button class="ana" data-oynatr>Dönemi oynat</button> <button class="ikn" data-kop>Yorumu kopyala</button></p><p id="kopN" class="dim" role="status"></p>`;
   h += alanYorum(r, R);
   if (R.P.length) h += `<h2>Ne zaman yoğun</h2><div class="yog">${R.dil.map(d => `<button data-t="${(d.a + d.b) / 2}" aria-label="${tarihK(d.a)}"><i style="height:${Math.max(3, d.w / enc * 100)}%"></i><span>${R.gun <= 10 ? GK[new Date(d.a).getDay()] : R.gun <= 62 ? new Date(d.a).getDate() : R.gun <= 300 ? `${new Date(d.a).getDate()}.${new Date(d.a).getMonth() + 1}` : R.gun <= 370 ? AY[new Date(d.a + 3 * DAY).getMonth()].slice(0, 3) : `${new Date(d.a).getMonth() + 1}.${String(new Date(d.a).getFullYear()).slice(2)}`}</span></button>`).join('')}</div>
-    <h2>Etki süreleri</h2><p class="dim">Çubuk, açının 1° içinde kaldığı süre; nokta, tam açı. Turkuaz akış, mercan zorlanma, beyaz kavuşum.</p><div class="sur">${R.P.slice(0, n).map(x => `<button data-t="${x.k[0]?.t ?? x.enT}"><span>${x.p.ad} ${x.asp.ad} ${x.h.ad}</span><i>${sim > r.a && sim < r.b ? `<u style="left:${X(sim)}%"></u>` : ''}${x.pen.map(p => `<b style="left:${X(p.a)}%;width:${Math.max(.8, X(p.b) - X(p.a))}%;background:${TON[x.tur][1]}"></b>`).join('')}${x.k.map(k => `<em style="left:${X(k.t)}%"></em>`).join('')}</i></button>`).join('')}</div>
+    <h2>Etki süreleri</h2><p class="dim">Çubuk, açının 1° içinde kaldığı süre; nokta, tam açı. Turkuaz akıcı, mercan emek isteyen, beyaz kavuşum.</p><div class="sur">${R.P.slice(0, n).map(x => `<button data-t="${x.k[0]?.t ?? x.enT}"><span>${x.p.ad} ${x.asp.ad} ${x.h.ad}</span><i>${sim > r.a && sim < r.b ? `<u style="left:${X(sim)}%"></u>` : ''}${x.pen.map(p => `<b style="left:${X(p.a)}%;width:${Math.max(.8, X(p.b) - X(p.a))}%;background:${TON[x.tur][1]}"></b>`).join('')}${x.k.map(k => `<em style="left:${X(k.t)}%"></em>`).join('')}</i></button>`).join('')}</div>
     <h2>Öne çıkan transitler</h2><p class="dim">Gezegenin hızı, doğum noktasının önemi ve açının türüne göre sıralandı.</p>${R.P.slice(0, n).map(kart).join('')}${R.P.length > n ? `<details><summary>Diğer ${R.P.length - n} transit</summary>${R.P.slice(n).map(x => `<button class="sat" data-t="${x.k[0]?.t ?? x.enT}">${g(x.p)}<span>${x.p.ad} ${asA(x)} ${x.h.ad}</span><span class="dim">${tarihK(x.k[0]?.t ?? x.enT)}</span><small>${x.anlam}.</small></button>`).join('')}</details>` : ''}`;
   if (R.ay.length) h += `<h2>Ay'ın seyri</h2>` + R.ay.map(x => `<button class="sat" data-t="${x.t}"><span class="g">☽</span><span>Ay ${M.DE[x.s]}</span><span class="dim">${kisaT(x.t)} ${saat(x.t)}</span><small>Ruh hâli ${M.BURC[x.s][0]}.</small></button>`).join('');
   if (R.evre.length) h += `<h2>Yeniay ve dolunaylar</h2>` + R.evre.map(e => `<button class="sat" data-t="${e.t}"><span class="g">☽</span><span>${e.ad} ${M.DE[Math.floor(e.lon / 30)]}${e.tut ? `, <span class="z">${e.tut}</span>` : ''}</span><span class="dim">${kisaT(e.t)} ${saat(e.t)}</span><small>${e.ev}. evinde ${e.ad === 'Yeniay' ? 'yeni başlangıç' : 'sonuç ve görünürlük'}: ${M.EV[e.ev - 1]}.</small></button>`).join('');
@@ -135,51 +140,53 @@ function donemYorum() {
   return h + `<h2>Arka plandaki gezegenler</h2>` + R.evler.map(e => sat([g(e.p), e.p.ad], `${e.ev.join(', ')}. ev`, `${bas(M.KISA[e.p.id])}: ${e.ev.slice(0, 3).map(v => M.EV[v - 1]).join('; ')}.`)).join('') + `<p class="dim" style="margin-top:16px">Tarihler hesaplanmış konumlardır. Yorumlar geleneksel sembolizmin özetidir, öngörü gücüne dair bilimsel kanıt yoktur; önemli kararları buna dayandırma.</p>`;
 }
 /* ---- para, iş, ilişkiler, aile ---- */
-/* durum simgeleri: güneş, bulut, rüzgâr, yağmur, fırtına */
-const BUL = '<path d="M7 17a4.5 4.5 0 0 1 .4-9A6 6 0 0 1 19 9.6 3.8 3.8 0 0 1 18.500 17z" fill="currentColor"/>';
-const SIM = {
-  d: '<g class="gn"><circle cx="12" cy="12" r="4.6" fill="currentColor"/><path d="M12 1.500v3M12 19.500v3M1.500 12h3M19.500 12h3M4.600 4.600l2.100 2.100M17.300 17.300l2.100 2.100M4.600 19.400l2.100-2.100M17.300 6.700l2.100-2.100" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></g>',
-  s: `<g class="bl" transform="translate(0 0)">${BUL}</g>`,
-  c: '<g class="rz" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M2 9h12a3 3 0 1 0-3-3"/><path d="M2 14h17a3 3 0 1 1-3 3"/><path d="M4 19h7"/></g>',
-  z: `<g transform="translate(0 -3)">${BUL}</g><path class="yg" d="M8 17l-1.500 4M12.500 17L11 21M17 17l-1.500 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`,
-  f: `<g transform="translate(0 -4)">${BUL}</g><path class="sm" d="M13 13l-4 5.500h3L10.500 23.500 16 17.500h-3.200L15 13z" fill="#ffd76a"/>`,
-};
-const simge = k => `<svg class="sim" viewBox="0 0 24 24" aria-hidden="true" style="color:${DURUM[k][1]}">${SIM[k]}</svg>`;
-function alanCumle(s, i, R) {
-  const a = ALAN[i], d = durum(s.od, s.oz), de = AL.neden(s.td, R.gun, i, 0), ze = AL.neden(s.tz, R.gun, i, 1);
-  return [a.m[d === 'f' ? 'z' : d], s.md >= 25 ? `Destek en çok ${tarihK(s.td)} civarında${de.length ? ` (${de.join(', ')})` : ''}.` : '', s.mz >= 25 ? `Zorlanma en çok ${tarihK(s.tz)} civarında${ze.length ? ` (${ze.join(', ')})` : ''}.` : ''].filter(Boolean).join(' ');
+/* durum simgeleri: yolun kesiti ve üzerinde bir top. İniş akıcı, düz yol sakin, dalgalı yol hareketli, yokuş emek ister */
+const YOL = { D: ['M1 5L23 21', 8, 5.500, 'in'], d: ['M1 11L23 18', 9, 8.700, 'in'], s: ['M1 18H23', 12, 13, 'duz'], c: ['M1 17q3.700-7 7.300 0t7.300 0t7.400 0', 12, 13.500, 'dal'], z: ['M1 18L23 11', 9, 10.600, 'cik'], Z: ['M1 21L23 5', 9.500, 9.800, 'cik'] };
+const simge = k => { const [y, x, t, c] = YOL[k]; return `<svg class="sim" viewBox="0 0 24 24" aria-hidden="true" style="color:${DURUM[k][1]}"><path d="${y}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle class="${c}" cx="${x}" cy="${t}" r="3.600" fill="#fff"/></svg>`; };
+const KUR = { D: 'Destek belirgin biçimde olağanının üstünde.', d: 'Destek, olağanına göre öne çıkıyor.', s: 'İki yön de olağanının altında; düzen kendi akışında.', c: 'Destek ve emek birbirine yakın; hareket var, yönü seçimlerin belirler.', z: 'Olağanından biraz daha fazla emek ve düzen ister.', Z: 'Olağanından belirgin biçimde fazla emek ister; işi küçük adımlara bölmek önemli.' };
+const cumle = (i, x, y) => AYR[ALAN[i].id][x.id]?.[y] || '';
+/* dönemin geneli kutu sayılarına göre belirlenir; metin ile takvim çelişmez */
+const genel = V => { const o = V.reduce((r, [d, z]) => [r[0] + d / V.length, r[1] + z / V.length], [0, 0]).map(Math.round); return { d: o[0], z: o[1], k: (() => { const n = { d: 0, s: 0, c: 0, z: 0 }; V.forEach(([d, z]) => n[durum(d, z).toLowerCase()]++); const f = (n.d - n.z) / V.length; return n.s > V.length / 2 ? 's' : f >= .2 ? 'd' : f <= -.2 ? 'z' : 'c'; })() }; };
+const BIR = { gun: 'gün', hafta: 'hafta', ay: 'ay', ceyrek: 'üç aylık dilim', yil: 'yıl' };
+function sayim(V, tip) { const n = { a: 0, s: 0, c: 0, e: 0 }; V.forEach(([d, z]) => n[{ D: 'a', d: 'a', s: 's', c: 'c', z: 'e', Z: 'e' }[durum(d, z)]]++); const l = [['a', 'akıcı'], ['s', 'sakin'], ['c', 'hareketli'], ['e', 'emek isteyen']].filter(x => n[x[0]]).map(x => `${n[x[0]]} ${x[1]}`); return `${V.length} ${BIR[tip]} içinde ${l.join(', ')}`; }
+function alanCumle(s, i, R) { // [genel, destek, emek]
+  const de = AL.neden(s.td, R.gun, i, 0), ze = AL.neden(s.tz, R.gun, i, 1);
+  return [s.md >= 25 && de.length ? `En çok ${tarihK(s.td)} civarında: ${de.map(x => x.ad).join(' ve ')}. ${cumle(i, de[0], 0)}` : 'Bu dönemde belirgin bir destek yoğunluğu yok; alıştığın yöntemle ilerlemek yeterli.', s.mz >= 25 && ze.length ? `En çok ${tarihK(s.tz)} civarında istenir: ${ze.map(x => x.ad).join(' ve ')}. ${cumle(i, ze[0], 1)}` : 'Bu dönemde fazladan emek isteyen belirgin bir yoğunluk yok.'];
 }
 const dilimAd = q => { const d = new Date(q.a), y = d.getFullYear(); return q.tip === 'gun' ? `${kisaT(q.a)} ${GUN[d.getDay()]}` : q.tip === 'hafta' ? `${kisaT(q.a)} – ${kisaT(q.b - 1)}` : q.tip === 'ay' ? `${AY[d.getMonth()]} ${y}` : q.tip === 'ceyrek' ? `${AY[d.getMonth()]} – ${AY[d.getMonth() + 2]} ${y}` : String(y); };
 let alK = null; // ekrandaki dönem: canlı güncelleme için
 function alanYorum(r, R) {
   const Z = AL.seri(r.a, r.b), Q = []; for (let q = dilim(r.a, R.gun); q.a < r.b; q = dilim(q.b + 36e5, R.gun)) Q.push(q); const V = Q.map(q => AL.ort(q, R.gun)); alK = { r, gun: R.gun, Q, V, Z };
   const kis = (q, i) => { const d = new Date(q.a); return q.tip === 'gun' ? (Q.length <= 10 ? GK[d.getDay()] : (d.getDate() - 1) % 7 ? '' : d.getDate()) : q.tip === 'hafta' ? (Q.length <= 9 || i % 2 === 0 ? `${d.getDate()}.${d.getMonth() + 1}` : '') : q.tip === 'ay' ? (Q.length <= 12 ? (kap900() || i % 2 === 0 ? AY[d.getMonth()].slice(0, 3) : '') : i % 3 ? '' : AY[d.getMonth()].slice(0, 3)) : q.tip === 'ceyrek' ? (d.getMonth() ? '' : String(d.getFullYear())) : (Q.length <= 8 || i % 3 === 0 ? String(d.getFullYear()) : ''); };
-  return `<h2>Para, iş, ilişkiler, aile</h2><p class="dim">Her kutu ${{ gun: 'bir gün', hafta: 'bir hafta', ay: 'bir ay', ceyrek: 'üç ay', yil: 'bir yıl' }[Q[0].tip]}. Kutuya dokun, o tarihe git.</p>
+  alK.G = ALAN.map((_, i) => genel(V.map(v => v[i])));
+  return `<h2>Para, iş, ilişkiler, aile</h2><p>Renkler olacak olayları değil, ne kadar emek gerektiğini gösterir. Her kutu, senin kendi olağan düzeyinle karşılaştırılır.</p>
     <div class="lej">${Object.keys(DURUM).map(k => `<span>${simge(k)}${DURUM[k][0]}</span>`).join('')}</div>
-    <div class="tkv" style="--n:${Q.length};--bos:${Q.length > 20 ? 1 : 3}px"><span></span>${Q.map((q, i) => `<small>${kis(q, i)}</small>`).join('')}${ALAN.map((a, i) => `<span>${a.kisa}</span>${Q.map((q, j) => { const [d, z] = V[j][i], k = durum(d, z); return `<button data-dl="${j}" style="background:${DURUM[k][1]}" aria-label="${a.ad}, ${dilimAd(q)}: ${DURUM[k][0]}"></button>`; }).join('')}`).join('')}</div>
-    <p id="dlN" class="dln"></p>`
-    + ALAN.map((a, i) => { const s = Z[i], z = AL.zemin[i], k = durum(s.od, s.oz); return `<div class="art" id="al-${a.id}"><h3>${a.ad}</h3><p>Dönem geneli: <b>${DURUM[k][0]}</b></p>
-      <div class="cbk"><div class="cbs"><span>Zorlanma</span><span id="cs${i}"></span><span>Destek</span></div><div class="cbb"><i><u id="cz${i}"></u><em style="right:${s.oz}%"></em></i><i><u id="cd${i}"></u><em style="left:${s.od}%"></em></i></div></div>
-      <p>${alanCumle(s, i, R)}</p><p><b class="y">Fırsat:</b> ${a.f}. <b class="z">Dikkat:</b> ${a.k}.</p><p class="dim">Doğum zemini: ${a.ana}. ev ${S.SIGNS[z.burc]} burcunda, yöneticisi ${z.y.ad} ${z.y.ev}. evde.${z.icinde.length ? ` Bu evde ${z.icinde.map(p => p.ad).join(', ')} var.` : ''}</p></div>`; }).join('')
-    + `<p class="dim" style="margin-top:12px">Çubuklar seçili kutunun değeri, beyaz çizgi dönem ortalaması. Uzunluk kendi haritana göre: tam dolu çubuk, ömür boyu seyrinde en yoğun %5'lik düzey. Bu bölüm yatırım, iş ya da ilişki tavsiyesi değildir; geleneksel ev ve yönetici eşleştirmesinin özetidir.</p>`;
+    <div class="tkv" style="--n:${Q.length};--bos:${Q.length > 20 ? 1 : 3}px"><span></span>${Q.map((q, i) => `<small>${kis(q, i)}</small>`).join('')}${ALAN.map((a, i) => `<span>${a.kisa}</span>${Q.map((q, j) => { const k = durum(...V[j][i]); return `<button data-dl="${j}" data-ai="${i}" style="background:${DURUM[k][1]}" aria-label="${a.ad}, ${dilimAd(q)}: ${DURUM[k][0]}"></button>`; }).join('')}`).join('')}</div>
+    <div id="dlN" class="dln" aria-live="polite"></div>`
+    + ALAN.map((a, i) => { const G = alK.G[i], z = AL.zemin[i], [cd, ce] = alanCumle(Z[i], i, R); return `<div class="art" id="al-${a.id}"><h3>${a.ad}</h3>
+      <div class="cbk"><div class="cbs"><span>Emek</span><span id="cs${i}"></span><span>Destek</span></div><div class="cbb"><i><u id="cz${i}"></u><em style="right:50%"></em></i><i><u id="cd${i}"></u><em style="left:50%"></em></i></div></div>
+      <p>${a.m[G.k]} ${bas(sayim(V.map(v => v[i]), Q[0].tip))}.</p><p><b class="y">Destek:</b> ${cd}</p><p><b class="em">Emek:</b> ${ce}</p><p><b>Odak:</b> ${a.f}. Uzak durulacak: ${a.k}.</p><p class="dim">Doğum zemini: ${a.ana}. ev ${S.SIGNS[z.burc]} burcunda, yöneticisi ${z.y.ad} ${z.y.ev}. evde; bu konu ${M.EV[z.y.ev - 1]} ile bağlantılı okunur.${z.icinde.length ? ` Bu evde ${z.icinde.map(p => p.ad).join(', ')} var.` : ''}</p></div>`; }).join('')
+    + `<p class="dim" style="margin-top:12px">Çubuklar seçili kutunun değeri, beyaz çizgi senin olağan düzeyin. Çizgiyi aşan taraf, ömür boyu seyrinin yarısından yoğun demektir. Bu bölüm yatırım, iş ya da ilişki tavsiyesi değildir; geleneksel ev ve yönetici eşleştirmesinin özetidir.</p>`;
 }
-/* tarih değiştikçe takvimdeki sütun ve iki yana çubuklar güncellenir */
+/* tarih değiştikçe takvimdeki sütun, açıklama ve iki yana çubuklar güncellenir */
 function alanCanli() {
-  if (!alK || !$('dlN')) return; const { Q, V, Z } = alK, j = Q.findIndex(q => st.t >= q.a && st.t < q.b); if (alK.j === j) return; alK.j = j;
-  document.querySelectorAll('.tkv button').forEach(b => b.classList.toggle('on', +b.dataset.dl === j)); $('dlN').textContent = j < 0 ? 'Seçili tarih bu dönemin dışında; çubuklar dönem ortalamasını gösteriyor.' : `Seçili: ${dilimAd(Q[j])}`;
-  ALAN.forEach((a, i) => { const [d, z] = j < 0 ? [Z[i].od, Z[i].oz] : V[j][i], k = durum(d, z); $('cd' + i).style.width = d + '%'; $('cz' + i).style.width = z + '%'; $('cs' + i).innerHTML = simge(k) + DURUM[k][0]; });
+  if (!alK || !$('dlN')) return; const { Q, V, G, gun } = alK, j = Q.findIndex(q => st.t >= q.a && st.t < q.b), i = alK.i ?? 0; if (alK.j === j && alK.si === i) return; alK.j = j; alK.si = i;
+  document.querySelectorAll('.tkv button').forEach(b => { b.classList.toggle('on', +b.dataset.dl === j); b.classList.toggle('sec', +b.dataset.dl === j && +b.dataset.ai === i); });
+  if (j < 0) $('dlN').innerHTML = '<p>Seçili tarih bu dönemin dışında; çubuklar dönem ortalamasını gösteriyor.</p>';
+  else { const q = Q[j], k = durum(...V[j][i]), m = (q.a + q.b) / 2, [de] = AL.neden(m, gun, i, 0, 1), [em] = AL.neden(m, gun, i, 1, 1); $('dlN').innerHTML = `<h3>${simge(k)}<span>${dilimAd(q)}, ${ALAN[i].ad}: ${DURUM[k][0]}</span></h3><p>${KUR[k]}</p>${em ? `<p><b class="em">Emek:</b> ${cumle(i, em, 1)} <span class="dim">(${em.ad})</span></p>` : ''}${de ? `<p><b class="y">Destek:</b> ${cumle(i, de, 0)} <span class="dim">(${de.ad})</span></p>` : ''}`; }
+  ALAN.forEach((a, i) => { const [d, z] = j < 0 ? [G[i].d, G[i].z] : V[j][i], k = j < 0 ? G[i].k : durum(d, z); $('cd' + i).style.width = d + '%'; $('cz' + i).style.width = z + '%'; $('cs' + i).innerHTML = simge(k) + DURUM[k][0]; });
 }
-/* zaman yolu ve harita üzerinde hava durumu gibi okunan dört simge */
+/* zaman yolu ve harita üzerinde yol kesiti gibi okunan dört simge */
 const mini = $('mini'); let miniK = '';
 function miniCiz() {
   const v = !!(AL && st.ek.mini && st.v !== 'gunes'), kap = $('sahne'); if (kap.classList.contains('mg') !== v) { kap.classList.toggle('mg', v); SAHNE?.boyut(); } if (!v) return;
   const gun = alK && $('dlN') && st.t >= alK.r.a && st.t < alK.r.b ? alK.gun : st.span, D = AL.ort(dilim(st.t, gun), gun).map(x => durum(...x)), y = D.join(''); if (y === miniK && mini.childElementCount) return; miniK = y;
   if (!mini.childElementCount) mini.innerHTML = ALAN.map((a, i) => `<button data-al="${i}"><span class="ms"></span><span><b>${a.kisa}</b><small></small></span></button>`).join('');
-  [...mini.children].forEach((b, i) => { if (b.dataset.k === D[i]) return; b.dataset.k = D[i]; b.querySelector('.ms').innerHTML = simge(D[i]); b.querySelector('small').textContent = DURUM[D[i]][0]; b.setAttribute('aria-label', `${ALAN[i].ad}: ${DURUM[D[i]][0]}, yorumunu aç`); });
+  [...mini.children].forEach((b, i) => { if (b.dataset.k === D[i]) return; b.dataset.k = D[i]; b.querySelector('.ms').innerHTML = simge(D[i]); b.querySelector('small').textContent = DURUM[D[i]][2]; b.setAttribute('aria-label', `${ALAN[i].ad}: ${DURUM[D[i]][0]}, yorumunu aç`); });
 }
 mini.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.p = 'yorum'; st.ym = 'donem'; duzen = null; ayarYaz(); panel(); cetvel(); const h = $('al-' + ALAN[+b.dataset.al].id); if (h) $('pan').scrollTop += h.getBoundingClientRect().top - $('pan').getBoundingClientRect().top - 8; });
 function raporMetin() {
-  const r = aralik(), R = raporAl(r), n = DERS[st.rap.tur]; return [`${harita.kisi.ad}: ${trh(r.a)} – ${trh(r.b - 1)} transit yorumu`, '', ozet(R), '', ...AL.seri(r.a, r.b).map((s, i) => `${ALAN[i].ad} (destek ${s.od}, zorlanma ${s.oz}): ${alanCumle(s, i, R)}`), '', ...R.P.slice(0, n).flatMap(x => [`${x.p.ad} ${x.asp.ad} ${x.h.ad}`, `Etki: ${penT(x)}. ${kesT(x)}`, yoz(x), `Fırsat: ${x.firsat}. Dikkat: ${x.dikkat}.`, '']), ...R.evre.map(e => `${kisaT(e.t)} ${saat(e.t)}: ${e.ad} ${M.DE[Math.floor(e.lon / 30)]}, ${e.ev}. ev${e.tut ? ', ' + e.tut : ''}`), '', 'Geleneksel sembolizmin özetidir; bilimsel öngörü değildir.'].join('\n');
+  const r = aralik(), R = raporAl(r), n = DERS[st.rap.tur]; return [`${harita.kisi.ad}: ${trh(r.a)} – ${trh(r.b - 1)} transit yorumu`, '', ozet(R), '', ...AL.seri(r.a, r.b).map((s, i) => `${ALAN[i].ad}: ${ALAN[i].m[alK.G[i].k]} Destek: ${alanCumle(s, i, R)[0]} Emek: ${alanCumle(s, i, R)[1]}`), '', ...R.P.slice(0, n).flatMap(x => [`${x.p.ad} ${x.asp.ad} ${x.h.ad}`, `Etki: ${penT(x)}. ${kesT(x)}`, yoz(x) + gecis(x), alanEk(x).replace(/<[^>]+>/g, ''), `Fırsat: ${x.firsat}. Dikkat: ${x.dikkat}.`, '']), ...R.evre.map(e => `${kisaT(e.t)} ${saat(e.t)}: ${e.ad} ${M.DE[Math.floor(e.lon / 30)]}, ${e.ev}. ev${e.tut ? ', ' + e.tut : ''}`), '', 'Geleneksel sembolizmin özetidir; bilimsel öngörü değildir.'].join('\n');
 }
 /* seçilen dönemi çizelgeye ve 3D görünüme sığdır */
 function donemGoster() { ayarYaz(); const r = aralik(); if (!r) return panel(); st.span = Math.max(1, Math.min(30681, (r.b - r.a) / DAY * 1.15)); const n = Date.now(); panel(); git(n >= r.a && n < r.b ? n : r.a); }
@@ -203,7 +210,7 @@ $('pan').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (b.id === 'yedK') { const x = JSON.stringify(kisiler); $('yedek').value = x; navigator.clipboard.writeText(x).then(() => { $('yedN').textContent = `${kisiler.length} kayıt kopyalandı.`; }, () => { $('yedek').select(); $('yedN').textContent = 'Kopyalanamadı; metni elle seçip kopyala.'; }); return; }
   if (b.id === 'yedY') { let l = null; try { l = JSON.parse($('yedek').value); } catch { } l = Array.isArray(l) ? l.filter(gecerli).map(({ id, ad, tarih, saat, yer, lat, lng, fark, tz }) => ({ id, ad, tarih, saat, yer: String(yer ?? ''), lat, lng, fark, ...(tz ? { tz: String(tz) } : {}) })) : []; if (!l.length) { $('yedN').textContent = 'Geçerli kayıt bulunamadı. Metnin tamamını yapıştırdığından emin ol.'; return; } for (const k of l) { const i = kisiler.findIndex(x => x.id === k.id); i < 0 ? kisiler.push(k) : kisiler[i] = k; kaydet(k); } haritaKur(); $('yedN').textContent = `${l.length} kayıt yüklendi.`; return; }
-  if (d.dl !== undefined) { const q = alK.Q[+d.dl]; git(Math.max(alK.r.a, Math.min(alK.r.b - 6e4, (q.a + q.b) / 2))); return; }
+  if (d.dl !== undefined) { const q = alK.Q[+d.dl]; alK.i = +d.ai; alK.j = null; if (st.t >= q.a && st.t < q.b) { alanCanli(); return; } git(Math.max(alK.r.a, Math.min(alK.r.b - 6e4, (q.a + q.b) / 2))); return; }
   if (d.ym) { st.ym = d.ym; ayarYaz(); panel(); return; }
   if (d.tur) { st.rap = { ...st.rap, tur: d.tur }; if (d.tur === 'ozel' && !st.rap.a) { const n = new Date(); st.rap.a = iso(n); n.setMonth(n.getMonth() + 3); st.rap.b = iso(n); } donemGoster(); return; }
   if ('oynatr' in d) { okuma(false); const r = aralik(); if (!r) return; st.span = Math.max(1, Math.min(30681, (r.b - r.a) / DAY * 1.15)); st.t = r.a; oynat(true); st.bit = r.b; return; }
