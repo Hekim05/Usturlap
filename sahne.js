@@ -34,7 +34,12 @@ export async function kur({ konum, kap, et, st, tikler, adim, ilerle }) {
   const tr = {}, na = {}; for (const b of [...S.BODIES, ...S.EK]) { tr[b.id] = yap(b.id); na[b.id] = yap(b.id); } const dunya = yap('earth');
   // etiketler
   const ets = {}; const etiket = (k, html, cls, p) => { let e = ets[k]; if (!e) { e = ets[k] = document.createElement('span'); et.append(e); } if (e.h !== html || e.className !== cls) { e.innerHTML = e.h = html; e.w = 0; e.className = cls; } e.p = p; e.n = kare; };
-  const alan = () => document.body.classList.contains('kucuk') ? [6, 6] : innerWidth < 900 ? [62, kap.classList.contains('mg') ? 102 : 46] : [16, 16];
+  /* harita tüm ekrana çizilir; halka, panellerin açık bıraktığı alana ortalanır. Panel yukarı çekilince halka bir yere kadar küçülür, sonra panelin arkasında kalır */
+  const px = v => parseFloat(document.body.style.getPropertyValue(v)) || 0, gor = () => ({ w: kap.clientWidth - px('--vr'), h: kap.clientHeight - px('--vb') });
+  const alan = () => {
+    const c = document.body.classList, { w, h } = gor(), H = kap.clientHeight; if (innerWidth >= 900) return { w, u: 16, k: h - 32 };
+    if (c.contains('oku')) return { w, u: 60, k: H - 80 }; const u = c.contains('kucuk') ? 30 : 62, a = c.contains('kucuk') ? 4 : kap.classList.contains('mg') ? 102 : 46; return { w, u, k: Math.max(h - a, H * .34) - u };
+  };
   // çizgi havuzu
   const cyl = new T.CylinderGeometry(1, 1, 1, 6, 1, true); cyl.rotateX(Math.PI / 2); const hav = []; let hn = 0; const V = new T.Vector3();
   const cizgi = (a, b, renk, w, op = 1) => { let m = hav[hn]; if (!m) { m = hav[hn] = new T.Mesh(cyl, new T.MeshBasicMaterial({ transparent: true, toneMapped: false })); sc.add(m); } hn++; m.visible = true; m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.lookAt(V.set(...b)); m.scale.set(w, w, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])); m.material.color.set(renk); m.material.opacity = op; };
@@ -79,7 +84,7 @@ export async function kur({ konum, kap, et, st, tikler, adim, ilerle }) {
         if (b.id === 'earth') { const ml = S.lon('moon', t) * D, q = tr.moon; q.visible = true; q.scale.setScalar(.35); q.position.set(g.position.x + .5 * Math.cos(ml), g.position.y + .5 * Math.sin(ml), 0); }
       }
     } else {
-      cem.forEach(c => { c.scale.setScalar(1); }); const T0 = [...S.BODIES, ...S.ekler(st.ek)].map(b => ({ ...b, lon: S.lon(b.id, t) })), dar = kap.clientWidth < 520, aks = H.kisi ? [['ac', 'AC', H.ac], ['mc', 'MC', H.mc]] : []; const anlik = !H.kisi || st.span < 3 || st.birim === 'saat';
+      cem.forEach(c => { c.scale.setScalar(1); }); const T0 = [...S.BODIES, ...S.ekler(st.ek)].map(b => ({ ...b, lon: S.lon(b.id, t) })), dar = gor().w < 520, aks = H.kisi ? [['ac', 'AC', H.ac], ['mc', 'MC', H.mc]] : []; const anlik = !H.kisi || st.span < 3 || st.birim === 'saat';
       if (yolda) {
         for (const b of T0) { const g = tr[b.id]; g.visible = true; g.scale.setScalar(.92); g.position.set(...nok(b.lon, RT, .05)); etiket('t-' + b.id, `<span class="g" style="position:static;color:${b.c}">${b.g}</span>`, '', nok(b.lon, RT - .82, .3)); }
         if (H.kisi) for (const x of S.transits(H, t, st.orb, st.ek)) cizgi(nok(S.lon(x.p.id, t), RT), nok(x.n.lon, RT), RENK[x.asp.k], .022, .9);
@@ -98,15 +103,23 @@ export async function kur({ konum, kap, et, st, tikler, adim, ilerle }) {
     }
     for (let i = hn; i < hav.length; i++) hav[i].visible = false; for (const k in ets) if (ets[k].n !== kare) { ets[k].remove(); delete ets[k]; } uyan();
   }
-  const boyut = () => { const w = kap.clientWidth, h = kap.clientHeight; if (!w || !h) return; re.setSize(w, h, false); const [u, a] = alan(), k = Math.max(20, h - u - a), eski = cam.aspect; cam.aspect = w / k; cam.setViewOffset(w, k, 0, -u, w, h); cam.updateProjectionMatrix();
-    if (sv === null) return; if (gec) kamera(true); else { // kullanıcının çevirdiği açıyı koru, yalnızca uzaklığı uyarla
-      const m = as => { const [p, q] = konak(sv, as); return [Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), q]; }, [d0] = m(eski), [d1, q1] = m(cam.aspect), v = cam.position.clone().sub(oc.target).multiplyScalar(d1 / d0); oc.target.set(...q1); cam.position.copy(oc.target).add(v); oc.update(); }
-    for (const k in ets) ets[k].w = 0; guncelle(); resim(); };
-  function resim() {
-    if (gec) { const k = Math.min(1, (performance.now() - gec.s) / 1100), e = k * k * (3 - 2 * k); cam.position.lerpVectors(gec.p0, gec.p1, e); oc.target.lerpVectors(gec.h0, gec.h1, e); if (k === 1) gec = null; oc.update(); }
-    re.render(sc, cam); const w = kap.clientWidth, h = kap.clientHeight; const yx = [], gx = []; for (const k of Object.keys(ets).sort((a, b) => ets[b].p[2] - ets[a].p[2])) { const e = ets[k]; V.set(e.p[0], e.p[1], e.p[2]).project(cam); let g = V.z < 1; if (k[0] === 'y' && g) { const X = (V.x + 1) / 2 * w; if (yx.some(q => Math.abs(q - X) < 46) || (1 - V.y) / 2 * h < (w < 700 ? 66 : 80)) g = false; else yx.push(X); } if (!e.w) { e.w = e.offsetWidth; e.hh = e.offsetHeight; } if (k[0] === 'g') { const X = (V.x + 1) / 2 * w, Y = (1 - V.y) / 2 * h; if (gx.some(q => Math.abs(q[0] - X) < (q[2] + e.w) / 2 && Math.abs(q[1] - Y) < 14)) g = false; else gx.push([X, Y, e.w]); } e.style.transform = `translate(${((V.x + 1) / 2 * w - e.w / 2 - (e.p[3] || 0) * Math.max(0, e.w / 2 - 9)).toFixed(1)}px,${((1 - V.y) / 2 * h - e.hh / 2).toFixed(1)}px)`; e.style.visibility = g ? '' : 'hidden'; }
+  let bw = 0, bh = 0, reg = null, rg = null;
+  function yerles(r) { // r: halkanın sığacağı bölge
+    const eski = cam.aspect, W = kap.clientWidth, H = kap.clientHeight; reg = r; cam.aspect = r.w / r.k; cam.setViewOffset(r.w, r.k, 0, -r.u, W, H); cam.updateProjectionMatrix();
+    if (sv === null) return; if (gec) return kamera(true); // kullanıcının çevirdiği açıyı koru, yalnızca uzaklığı uyarla
+    const m = as => { const [p, q] = konak(sv, as); return [Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), q]; }, [d0] = m(eski), [d1, q1] = m(cam.aspect), v = cam.position.clone().sub(oc.target).multiplyScalar(d1 / d0); oc.target.set(...q1); cam.position.copy(oc.target).add(v); oc.update();
   }
-  let raf = 0, son = 0; function dongu(n) { raf = 0; const dt = Math.min(.1, (n - son) / 1000); son = n; const o = adim(dt); resim(); if (o || gec) uyan(); } function uyan() { if (!raf) { if (performance.now() - son > 200) son = performance.now(); raf = requestAnimationFrame(dongu); } }
-  new ResizeObserver(boyut).observe(kap); boyut(); document.fonts?.ready.then(() => { for (const k in ets) ets[k].w = 0; uyan(); });
+  function boyut(yumusak) {
+    const w = kap.clientWidth, h = kap.clientHeight; if (!w || !h) return; const yeni = w !== bw || h !== bh; if (yeni) { re.setSize(bw = w, bh = h, false); for (const k in ets) ets[k].w = 0; }
+    const r = alan(); r.k = Math.max(40, r.k); if (yumusak === true && reg && !sakin && !yeni) { rg = { a: reg, b: r, s: performance.now() }; uyan(); return; }
+    rg = null; if (yeni || !reg || r.w !== reg.w || r.u !== reg.u || r.k !== reg.k) { yerles(r); if (sv !== null) { guncelle(); resim(); } }
+  }
+  function resim() {
+    if (rg) { const k = Math.min(1, (performance.now() - rg.s) / 380), e = k * k * (3 - 2 * k), { a, b } = rg, y = x => a[x] + (b[x] - a[x]) * e; if (k === 1) rg = null; yerles({ w: y('w'), u: y('u'), k: y('k') }); }
+    if (gec) { const k = Math.min(1, (performance.now() - gec.s) / 1100), e = k * k * (3 - 2 * k); cam.position.lerpVectors(gec.p0, gec.p1, e); oc.target.lerpVectors(gec.h0, gec.h1, e); if (k === 1) gec = null; oc.update(); }
+    re.render(sc, cam); const w = kap.clientWidth, h = kap.clientHeight, G = gor(); if (innerWidth < 900 && !document.body.classList.contains('kucuk')) G.h -= kap.classList.contains('mg') ? 100 : 44; const yx = [], gx = []; for (const k of Object.keys(ets).sort((a, b) => ets[b].p[2] - ets[a].p[2])) { const e = ets[k]; V.set(e.p[0], e.p[1], e.p[2]).project(cam); let g = V.z < 1 && (1 - V.y) / 2 * h < G.h - 8 && (V.x + 1) / 2 * w < G.w + 10; if (k[0] === 'y' && g) { const X = (V.x + 1) / 2 * w; if (yx.some(q => Math.abs(q - X) < 46) || (1 - V.y) / 2 * h < (w < 700 ? 66 : 80)) g = false; else yx.push(X); } if (!e.w) { e.w = e.offsetWidth; e.hh = e.offsetHeight; } if (k[0] === 'g') { const X = (V.x + 1) / 2 * w, Y = (1 - V.y) / 2 * h; if (gx.some(q => Math.abs(q[0] - X) < (q[2] + e.w) / 2 && Math.abs(q[1] - Y) < 14)) g = false; else gx.push([X, Y, e.w]); } e.style.transform = `translate(${((V.x + 1) / 2 * w - e.w / 2 - (e.p[3] || 0) * Math.max(0, e.w / 2 - 9)).toFixed(1)}px,${((1 - V.y) / 2 * h - e.hh / 2).toFixed(1)}px)`; e.style.visibility = g ? '' : 'hidden'; }
+  }
+  let raf = 0, son = 0; function dongu(n) { raf = 0; const dt = Math.min(.1, (n - son) / 1000); son = n; const o = adim(dt); resim(); if (o || gec || rg) uyan(); } function uyan() { if (!raf) { if (performance.now() - son > 200) son = performance.now(); raf = requestAnimationFrame(dongu); } }
+  new ResizeObserver(() => boyut()).observe(kap); boyut(); document.fonts?.ready.then(() => { for (const k in ets) ets[k].w = 0; uyan(); });
   return { boyut, harita, guncelle, uyan, resim, kamera };
 }

@@ -14,12 +14,12 @@ const g = p => p.g.length > 1 ? `<b>${p.g}</b>` : `<span class="g" style="color:
 const LO = Date.UTC(1801, 0, 1), HI = Date.UTC(2199, 0, 1);
 const EKB = [['chiron', 'Chiron'], ['lilith', 'Lilith'], ['ast', 'Asteroitler'], ['yil', 'Sabit yıldızlar'], ['mini', 'Mini grafik']];
 
-const st = { t: Date.now(), v: 'yol', kat: 'i', span: 4383, oyna: false, p: 'gun', orb: 1.5, evs: 'P', kisi: null, birim: 'gun', konum: 'Ankara', ym: 'donem', rap: { tur: 'ay', a: '', b: '' }, ek: { chiron: true, lilith: true, ast: true, yil: true } };
+const st = { t: Date.now(), v: 'yol', kat: 'i', span: 4383, oyna: false, p: 'gun', orb: 1.5, evs: 'P', kisi: null, birim: 'gun', say: 25, konum: 'Ankara', ym: 'donem', rap: { tur: 'ay', a: '', b: '' }, ek: { chiron: true, lilith: true, ast: true, yil: true } };
 try { Object.assign(st, JSON.parse(localStorage.usturlapAyar || '{}'), { t: Date.now(), oyna: false }); } catch { }
 st.ek.mini ??= true;
 let kisiler = []; try { kisiler = JSON.parse(localStorage.usturlapKisiler || '[]'); } catch { }
 let AL = null, koleksiyon = null, harita, olaylar = [], duzen = null, SAHNE = null;
-const ayarYaz = () => { try { localStorage.usturlapAyar = JSON.stringify({ v: st.v, kat: st.kat, span: st.span, p: st.p, orb: st.orb, evs: st.evs, kisi: st.kisi, ek: st.ek, birim: st.birim, konum: st.konum, yuk: st.yuk, ym: st.ym, rap: st.rap }); } catch { } };
+const ayarYaz = () => { try { localStorage.usturlapAyar = JSON.stringify({ v: st.v, kat: st.kat, span: st.span, p: st.p, orb: st.orb, evs: st.evs, kisi: st.kisi, ek: st.ek, birim: st.birim, konum: st.konum, yuk: st.yuk, say: st.say, ym: st.ym, rap: st.rap }); } catch { } };
 const an = k => { const [y, m, d] = k.tarih.split('-').map(Number), [h, i] = k.saat.split(':').map(Number); const b = new Date(0); b.setUTCFullYear(y, m - 1, d); b.setUTCHours(h, i); return +b - k.fark * 6e4; };
 const gecerli = k => k && typeof k.id === 'string' && /^[\w-]{1,40}$/.test(k.id) && typeof k.ad === 'string' && /^\d{4}-\d\d-\d\d$/.test(k.tarih) && /^\d\d:\d\d$/.test(k.saat) && [k.lat, k.lng, k.fark].every(Number.isFinite);
 const secili = () => kisiler.find(k => k.id === st.kisi) || kisiler[0];
@@ -52,7 +52,7 @@ const P = {
     const k = harita.kisi, el = [0, 0, 0, 0], ni = [0, 0, 0]; harita.pts.slice(0, 10).forEach(p => { const s = Math.floor(p.lon / 30); el[s % 4]++; ni[s % 3]++; });
     const cub = (a, n, c) => `<div class="cub"><span>${a}</span><i style="width:${n * 10}%;background:${c}"></i><b>${n}</b></div>`;
     const asal = p => { const s = Math.floor(p.lon / 30), y = M.YON[p.id], u = M.YUC[p.id]; return y?.includes(s) ? 'yönetiminde' : u === s ? 'yücelimde' : y?.includes((s + 6) % 12) ? 'zararlı konumda' : u !== undefined && (u + 6) % 12 === s ? 'düşüşte' : ''; };
-    return `<h2>${k ? esc(k.ad) : 'Göğün haritası'}</h2><p class="dim">${k ? `${k.tarih.split('-').reverse().join('.')} ${k.saat}, ${esc(k.yer)} (UTC${k.fark < 0 ? '−' : '+'}${Math.abs(k.fark / 60)})` : `${trh(harita.t)} ${saat(harita.t)}, ${esc(konum().ad)}`}</p><div class="cip">${EKB.map(([a, b]) => `<button data-ek="${a}" aria-pressed="${!!st.ek[a]}">${b}</button>`).join('')}</div>`
+    return `<h2>${k ? esc(k.ad) : 'Göğün haritası'}</h2><p class="dim">${k ? `${k.tarih.split('-').reverse().join('.')} ${k.saat}, ${esc(k.yer)} (UTC${k.fark < 0 ? '−' : '+'}${Math.abs(k.fark / 60)})` : `${trh(harita.t)} ${saat(harita.t)}, ${esc(konum().ad)}`}</p><div class="cip">${EKB.map(([a, b]) => `<button data-ek="${a}" aria-pressed="${!!st.ek[a]}">${b}</button>`).join('')}</div><div class="say"><label for="say">Panel saydamlığı</label><input type="range" id="say" min="0" max="45" value="${st.say}"></div>`
       + sat(['<b>AC</b>', 'Yükselen'], yer(harita.ac)) + sat(['<b>MC</b>', 'Tepe noktası'], yer(harita.mc))
       + harita.pts.map(p => sat([g(p), p.ad + (p.rx ? ' <span class="g">℞</span>' : '')], yer(p.lon), `${p.ev}. ev${asal(p) ? ', ' + asal(p) : ''}`)).join('')
       + `<h2>Denge</h2>` + cub('Ateş', el[0], '#e2402b') + cub('Toprak', el[1], '#1f8a78') + cub('Hava', el[2], '#eef4fb') + cub('Su', el[3], '#3f6bea') + '<div style="height:12px"></div>' + cub('Öncü', ni[0], '#4fd8ca') + cub('Sabit', ni[1], '#4fd8ca') + cub('Değişken', ni[2], '#4fd8ca')
@@ -193,7 +193,9 @@ function donemGoster() { ayarYaz(); const r = aralik(); if (!r) return panel(); 
 const bas = s => s[0].toLocaleUpperCase('tr') + s.slice(1), kisaT = (t, y) => { const d = new Date(t); return y ? `${AY[d.getMonth()]} ${d.getFullYear()}` : `${d.getDate()} ${AY[d.getMonth()]}`; };
 function panel(koru) { const e = $('pan'), y = e.scrollTop; e.innerHTML = P[st.p](); e.scrollTop = koru ? y : 0; if (alK) alK.j = null; if (AL) alanCanli(); document.querySelectorAll('#sek button').forEach(b => b.setAttribute('aria-selected', b.dataset.p === st.p)); }
 function formOku() { duzen = { ...duzen, ad: $('fAd').value.trim(), tarih: $('fTarih').value, saat: $('fSaat').value.slice(0, 5), yer: $('fYer').value.trim(), lat: +$('fLat').value, lng: +$('fLng').value, fark: Math.round(+$('fFark').value * 60) }; }
+const saydam = () => { document.body.style.setProperty('--say', 1 - st.say / 100); document.body.style.setProperty('--say2', Math.min(1, 1 - st.say / 40)); }; saydam();
 $('pan').addEventListener('input', e => {
+  if (e.target.id === 'say') { st.say = +e.target.value; saydam(); ayarYaz(); return; }
   if (!/^f/.test(e.target.id)) return; const s = M.SEHIR.find(s => s.ad.toLocaleLowerCase('tr') === $('fYer').value.trim().toLocaleLowerCase('tr'));
   if (e.target.id === 'fYer' && s) { $('fLat').value = s.lat; $('fLng').value = s.lng; duzen.tz = s.tz; }
   if (['fYer', 'fTarih', 'fSaat'].includes(e.target.id) && duzen.tz && $('fTarih').value && $('fSaat').value) {
@@ -222,13 +224,13 @@ $('pan').addEventListener('click', e => {
   else if (d.sil) { if (st.sil !== d.sil) { st.sil = d.sil; panel(true); } else { kisiler = kisiler.filter(k => k.id !== d.sil); st.sil = 0; yerel(); koleksiyon?.doc(d.sil).delete().catch(() => { }); haritaKur(); } }
 });
 /* telefonda okuma kipi: haritayı gizleyip paneli büyütür */
-function okuma(v) { document.body.classList.toggle('oku', v); $('buy').setAttribute('aria-expanded', v); $('buy').setAttribute('aria-label', v ? 'Haritayı göster' : 'Paneli büyüt'); if (!v) cetvel(); }
+function okuma(v) { document.body.classList.toggle('oku', v); $('buy').setAttribute('aria-expanded', v); $('buy').setAttribute('aria-label', v ? 'Haritayı göster' : 'Paneli büyüt'); SAHNE?.boyut(true); if (!v) cetvel(); }
 /* tutma simgesi ya da sekme satırı dikey sürüklenince harita ile okuma alanının payı değişir; oran hatırlanır */
 const dar = () => innerWidth < 900;
 function yerlestir(ust) { // ust: sekme satırının ekrandaki yüksekliği (px)
-  const c = document.body.classList, H = innerHeight; if (!dar()) { c.remove('kucuk', 'minik'); document.body.style.removeProperty('--h'); return; }
+  const c = document.body.classList, bs = document.body.style, H = innerHeight; if (!dar()) { c.remove('kucuk', 'minik', 'oku'); bs.removeProperty('--h'); bs.setProperty('--vr', '420px'); bs.setProperty('--vb', $('zaman').offsetHeight + 'px'); SAHNE?.boyut(); return; }
   c.toggle('kucuk', ust < 400); const z = $('zaman').offsetHeight; ust = Math.max(z + 105, Math.min(H - 110, ust)); const h = ust - z; c.toggle('minik', h < 190);
-  document.body.style.setProperty('--h', h + 'px'); return ust;
+  bs.setProperty('--h', h + 'px'); bs.setProperty('--vr', '0px'); bs.setProperty('--vb', H - h + 'px'); SAHNE?.boyut(); return ust;
 }
 const varsayilan = () => innerHeight * .55 + 150, boyla = () => { yerlestir(st.yuk ? st.yuk * innerHeight : varsayilan()); };
 { let s = null, yut = false, son = 0, raf = 0;
@@ -292,8 +294,8 @@ const k0 = () => harita.kisi;
 function cetvel() {
   const w = cet.clientWidth, h = cet.clientHeight, r = Math.min(3, devicePixelRatio); if (cet.width !== Math.round(w * r)) cet.width = w * r, cet.height = h * r; cx.setTransform(r, 0, 0, r, 0, 0); cx.clearRect(0, 0, w, h);
   const X = t => w / 2 + (t - st.t) / (st.span * DAY) * w, a = st.t - st.span * DAY / 2, b = st.t + st.span * DAY / 2; cx.font = "14px 'Alegreya Sans',sans-serif"; cx.textAlign = 'center';
-  if (harita.kisi) { cx.fillStyle = '#142a82'; const x0 = Math.max(0, X(harita.t)); cx.fillRect(x0, 0, w, h); }
-  if (st.p === 'yorum' && st.ym === 'donem' && k0()) { const r = aralik(); if (r) { cx.fillStyle = '#2a5fae'; cx.fillRect(Math.max(0, X(r.a)), 0, Math.min(w, X(r.b)) - Math.max(0, X(r.a)), h); } }
+  if (harita.kisi) { cx.fillStyle = 'rgba(30,62,176,.45)'; const x0 = Math.max(0, X(harita.t)); cx.fillRect(x0, 0, w, h); }
+  if (st.p === 'yorum' && st.ym === 'donem' && k0()) { const r = aralik(); if (r) { cx.fillStyle = 'rgba(70,150,235,.5)'; cx.fillRect(Math.max(0, X(r.a)), 0, Math.min(w, X(r.b)) - Math.max(0, X(r.a)), h); } }
   for (const c of tikler(a, b)) { const x = X(c.t); cx.fillStyle = c.b ? '#f6f8ff' : '#6f86dd'; cx.fillRect(x, h - (c.b ? 14 : 8), 1, c.b ? 14 : 8); if (c.b && Math.abs(x - w / 2) > 4) { cx.fillStyle = '#b7c4ee'; cx.fillText(c.y, x, h - 19); } }
   const R = { n: '#fff', z: '#ff6a52', y: '#4fd8ca' }; for (const o of olaylar) { const x = X(o.t); if (x > 0 && x < w) { cx.fillStyle = o.p.id === o.n.id ? R.z : '#7f97f0'; cx.beginPath(); cx.arc(x, h - 41 < 20 ? 23 : 25, o.p.id === o.n.id ? 3.6 : 2, 0, 7); cx.fill(); } }
   cx.fillStyle = '#ff6a52'; cx.fillRect(w / 2 - 1.5, 22, 3, h - 22);
