@@ -34,7 +34,7 @@ export async function kur({ konum, kap, et, st, tikler, adim, ilerle }) {
   const tr = {}, na = {}; for (const b of [...S.BODIES, ...S.EK]) { tr[b.id] = yap(b.id); na[b.id] = yap(b.id); } const dunya = yap('earth');
   // etiketler
   const ets = {}; const etiket = (k, html, cls, p) => { let e = ets[k]; if (!e) { e = ets[k] = document.createElement('span'); et.append(e); } if (e.h !== html || e.className !== cls) { e.innerHTML = e.h = html; e.w = 0; e.className = cls; } e.p = p; e.n = kare; };
-  const alan = () => kap.clientWidth < 700 ? [62, 46] : [16, 16];
+  const alan = () => document.body.classList.contains('kucuk') ? [6, 6] : kap.clientWidth < 700 ? [62, 46] : [16, 16];
   // çizgi havuzu
   const cyl = new T.CylinderGeometry(1, 1, 1, 6, 1, true); cyl.rotateX(Math.PI / 2); const hav = []; let hn = 0; const V = new T.Vector3();
   const cizgi = (a, b, renk, w, op = 1) => { let m = hav[hn]; if (!m) { m = hav[hn] = new T.Mesh(cyl, new T.MeshBasicMaterial({ transparent: true, toneMapped: false })); sc.add(m); } hn++; m.visible = true; m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.lookAt(V.set(...b)); m.scale.set(w, w, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])); m.material.color.set(renk); m.material.opacity = op; };
@@ -98,7 +98,10 @@ export async function kur({ konum, kap, et, st, tikler, adim, ilerle }) {
     }
     for (let i = hn; i < hav.length; i++) hav[i].visible = false; for (const k in ets) if (ets[k].n !== kare) { ets[k].remove(); delete ets[k]; } uyan();
   }
-  const boyut = () => { const w = kap.clientWidth, h = kap.clientHeight; if (!w || !h) return; re.setSize(w, h, false); const [u, a] = alan(), k = h - u - a; cam.aspect = w / k; cam.setViewOffset(w, k, 0, -u, w, h); if (sv !== null) { kamera(true); guncelle(); } };
+  const boyut = () => { const w = kap.clientWidth, h = kap.clientHeight; if (!w || !h) return; re.setSize(w, h, false); const [u, a] = alan(), k = Math.max(20, h - u - a), eski = cam.aspect; cam.aspect = w / k; cam.setViewOffset(w, k, 0, -u, w, h); cam.updateProjectionMatrix();
+    if (sv === null) return; if (gec) kamera(true); else { // kullanıcının çevirdiği açıyı koru, yalnızca uzaklığı uyarla
+      const m = as => { const [p, q] = konak(sv, as); return [Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), q]; }, [d0] = m(eski), [d1, q1] = m(cam.aspect), v = cam.position.clone().sub(oc.target).multiplyScalar(d1 / d0); oc.target.set(...q1); cam.position.copy(oc.target).add(v); oc.update(); }
+    for (const k in ets) ets[k].w = 0; guncelle(); resim(); };
   function resim() {
     if (gec) { const k = Math.min(1, (performance.now() - gec.s) / 1100), e = k * k * (3 - 2 * k); cam.position.lerpVectors(gec.p0, gec.p1, e); oc.target.lerpVectors(gec.h0, gec.h1, e); if (k === 1) gec = null; oc.update(); }
     re.render(sc, cam); const w = kap.clientWidth, h = kap.clientHeight; const yx = [], gx = []; for (const k of Object.keys(ets).sort((a, b) => ets[b].p[2] - ets[a].p[2])) { const e = ets[k]; V.set(e.p[0], e.p[1], e.p[2]).project(cam); let g = V.z < 1; if (k[0] === 'y' && g) { const X = (V.x + 1) / 2 * w; if (yx.some(q => Math.abs(q - X) < 46) || (1 - V.y) / 2 * h < (w < 700 ? 66 : 80)) g = false; else yx.push(X); } if (!e.w) { e.w = e.offsetWidth; e.hh = e.offsetHeight; } if (k[0] === 'g') { const X = (V.x + 1) / 2 * w, Y = (1 - V.y) / 2 * h; if (gx.some(q => Math.abs(q[0] - X) < (q[2] + e.w) / 2 && Math.abs(q[1] - Y) < 14)) g = false; else gx.push([X, Y, e.w]); } e.style.transform = `translate(${((V.x + 1) / 2 * w - e.w / 2 - (e.p[3] || 0) * Math.max(0, e.w / 2 - 9)).toFixed(1)}px,${((1 - V.y) / 2 * h - e.hh / 2).toFixed(1)}px)`; e.style.visibility = g ? '' : 'hidden'; }

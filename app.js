@@ -16,7 +16,7 @@ const st = { t: Date.now(), v: 'yol', kat: 'i', span: 4383, oyna: false, p: 'gun
 try { Object.assign(st, JSON.parse(localStorage.usturlapAyar || '{}'), { t: Date.now(), oyna: false }); } catch { }
 let kisiler = []; try { kisiler = JSON.parse(localStorage.usturlapKisiler || '[]'); } catch { }
 let koleksiyon = null, harita, olaylar = [], duzen = null, SAHNE = null;
-const ayarYaz = () => { try { localStorage.usturlapAyar = JSON.stringify({ v: st.v, kat: st.kat, span: st.span, p: st.p, orb: st.orb, evs: st.evs, kisi: st.kisi, ek: st.ek, birim: st.birim, konum: st.konum, ym: st.ym, rap: st.rap }); } catch { } };
+const ayarYaz = () => { try { localStorage.usturlapAyar = JSON.stringify({ v: st.v, kat: st.kat, span: st.span, p: st.p, orb: st.orb, evs: st.evs, kisi: st.kisi, ek: st.ek, birim: st.birim, konum: st.konum, yuk: st.yuk, ym: st.ym, rap: st.rap }); } catch { } };
 const an = k => { const [y, m, d] = k.tarih.split('-').map(Number), [h, i] = k.saat.split(':').map(Number); const b = new Date(0); b.setUTCFullYear(y, m - 1, d); b.setUTCHours(h, i); return +b - k.fark * 6e4; };
 const gecerli = k => k && typeof k.id === 'string' && /^[\w-]{1,40}$/.test(k.id) && typeof k.ad === 'string' && /^\d{4}-\d\d-\d\d$/.test(k.tarih) && /^\d\d:\d\d$/.test(k.saat) && [k.lat, k.lng, k.fark].every(Number.isFinite);
 const secili = () => kisiler.find(k => k.id === st.kisi) || kisiler[0];
@@ -168,6 +168,22 @@ $('pan').addEventListener('click', e => {
 });
 /* telefonda okuma kipi: haritayı gizleyip paneli büyütür */
 function okuma(v) { document.body.classList.toggle('oku', v); $('buy').setAttribute('aria-expanded', v); $('buy').setAttribute('aria-label', v ? 'Haritayı göster' : 'Paneli büyüt'); if (!v) cetvel(); }
+/* tutma simgesi ya da sekme satırı dikey sürüklenince harita ile okuma alanının payı değişir; oran hatırlanır */
+const dar = () => innerWidth < 900;
+function yerlestir(ust) { // ust: sekme satırının ekrandaki yüksekliği (px)
+  const c = document.body.classList, H = innerHeight; if (!dar()) { c.remove('kucuk', 'minik'); document.body.style.removeProperty('--h'); return; }
+  c.toggle('kucuk', ust < 400); const z = $('zaman').offsetHeight; ust = Math.max(z + 105, Math.min(H - 110, ust)); const h = ust - z; c.toggle('minik', h < 190);
+  document.body.style.setProperty('--h', h + 'px'); return ust;
+}
+const varsayilan = () => innerHeight * .55 + 150, boyla = () => { yerlestir(st.yuk ? st.yuk * innerHeight : varsayilan()); };
+{ let s = null, yut = false, son = 0, raf = 0;
+  const uygula = () => { raf = 0; if (!s?.tasi) return; const oku = document.body.classList.contains('oku'); if (son < (oku ? 150 : 120)) { if (!oku) okuma(true); return; } if (oku) okuma(false); st.yuk = yerlestir(son) / innerHeight; };
+  const bas_ = e => { if (!dar() || e.button) return; s = { y: e.clientY, x: e.clientX, ofs: e.clientY - $('yan').getBoundingClientRect().top, id: e.pointerId, tasi: false }; yut = false; };
+  const git_ = e => { if (!s || e.pointerId !== s.id) return; if (!s.tasi) { const dy = Math.abs(e.clientY - s.y); if (dy < 7 || dy < Math.abs(e.clientX - s.x)) return; s.tasi = true; yut = true; document.body.classList.add('surukle'); try { s.el.setPointerCapture(s.id); } catch { } } son = e.clientY - s.ofs; if (!raf) raf = requestAnimationFrame(uygula); };
+  const bit = () => { if (s?.tasi) { if (raf) { cancelAnimationFrame(raf); uygula(); } document.body.classList.remove('surukle'); ayarYaz(); setTimeout(() => { yut = false; }, 60); } s = null; };
+  for (const el of [$('buy'), $('sek')]) { el.addEventListener('pointerdown', e => { bas_(e); if (s) s.el = el; }); el.addEventListener('pointermove', git_); el.addEventListener('pointerup', bit); el.addEventListener('pointercancel', bit); el.addEventListener('click', e => { if (yut) { e.stopImmediatePropagation(); e.preventDefault(); yut = false; } }, true); }
+  $('buy').addEventListener('keydown', e => { const y = { ArrowUp: -40, ArrowDown: 40 }[e.key]; if (!y) return; e.preventDefault(); okuma(false); st.yuk = yerlestir($('yan').getBoundingClientRect().top + y) / innerHeight; ayarYaz(); });
+}
 $('buy').onclick = () => okuma(!document.body.classList.contains('oku'));
 $('sek').addEventListener('click', e => { const p = e.target.dataset.p; if (p) { st.p = p; ayarYaz(); panel(); cetvel(); } });
 /* ---- kayıt ---- */
@@ -248,7 +264,7 @@ export function adim(dt) { if (st.oyna) { st.t += hiz() * dt; if (st.bit && st.t
 window.claude?.hot?.snapshot?.(() => ({ t: st.t, duzen, p: st.p }));
 const bd = window.claude?.hot?.data; if (bd?.t) { st.t = bd.t; duzen = bd.duzen; st.p = bd.p; }
 const bugun = new Date(); $('tarihG').value = `${bugun.getFullYear()}-${String(bugun.getMonth() + 1).padStart(2, 0)}-${String(bugun.getDate()).padStart(2, 0)}`;
-$('oyna').innerHTML = IK[0]; haritaKur(); new ResizeObserver(() => cetvel()).observe(cet);
+$('oyna').innerHTML = IK[0]; boyla(); addEventListener('resize', boyla); haritaKur(); new ResizeObserver(() => cetvel()).observe(cet);
 kur({ konum, kap: $('sahne'), et: $('et'), st, tikler, adim, ilerle: (a, b) => { $('yukY').textContent = `Usturlap hazırlanıyor, ${(a / 1048576).toFixed(1)} / ${(b / 1048576).toFixed(1)} MB`; } })
   .then(s => { SAHNE = window.__S = s; s.harita(harita); ciz(); $('yuk').style.opacity = 0; setTimeout(() => $('yuk').remove(), 800); })
   .catch(e => { console.error(e); $('yukY').textContent = '3D görünüm bu cihazda açılamadı. Hesaplar ve tablolar çalışıyor.'; });
