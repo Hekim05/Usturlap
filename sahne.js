@@ -1,0 +1,108 @@
+// 3D sahne: Blender'dan gelen halka (ring.glb) ve gezegen dokuları
+import * as T from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import * as S from './astro.js';
+const D = Math.PI / 180, DAY = 864e5, RT = 4.25, UZ = 26; // UZ: bir zaman aralığının 3D uzunluğu
+const BOY = { sun: .5, moon: .36, mercury: .3, venus: .36, mars: .34, jupiter: .47, saturn: .38, uranus: .37, neptune: .37, pluto: .28, earth: .62, chiron: .27, ceres: .26, pallas: .25, juno: .24, vesta: .25, lilith: .24 };
+const RENK = { n: '#ffffff', z: '#ff6a52', y: '#4fd8ca' };
+const NORMAL = ['moon', 'mercury', 'mars', 'pluto'], GEZ = [...S.BODIES.map(b => b.id), 'earth'];
+
+export async function kur({ kap, et, st, tikler, adim, ilerle }) {
+  const re = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); re.setPixelRatio(Math.min(devicePixelRatio, 2)); re.toneMapping = T.ACESFilmicToneMapping; re.toneMappingExposure = 1.05; kap.prepend(re.domElement);
+  const sc = new T.Scene(), cam = new T.PerspectiveCamera(36, 1, .1, 400), pm = new T.PMREMGenerator(re); sc.environment = pm.fromScene(new RoomEnvironment(), .04).texture; sc.environmentIntensity = .55;
+  const l1 = new T.DirectionalLight('#fff3e4', 2.6); l1.position.set(-6, 8, 10); const l2 = new T.DirectionalLight('#5f8dff', 1.2); l2.position.set(8, -5, 4); sc.add(l1, l2);
+  // indirme
+  const dos = ['ring.glb', 'kaya.glb', 'sky.jpg', ...GEZ.map(g => g + '.jpg'), ...NORMAL.map(g => g + '_n.jpg')], TOP = 2.95 * 1048576; let al = 0; const url = {};
+  await Promise.all(dos.map(async f => { const r = await fetch('assets/' + f); if (!r.ok) throw Error(f); const o = [], rd = r.body.getReader(); for (; ;) { const { done, value } = await rd.read(); if (done) break; o.push(value); al += value.length; ilerle(al, Math.max(al, TOP)); } url[f] = new Blob(o, { type: f.endsWith('jpg') ? 'image/jpeg' : '' }); }));
+  const dok = async (f, renk = true) => { const t = new T.Texture(await createImageBitmap(url[f], { imageOrientation: 'flipY' })); t.flipY = false; if (renk) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; t.wrapS = T.RepeatWrapping; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.needsUpdate = true; return t; };
+  const gl = await new GLTFLoader().parseAsync(await url['ring.glb'].arrayBuffer(), ''); const halka = new T.Group(); halka.add(gl.scene); sc.add(halka);
+  const glif = [...Array(12)].map((_, i) => gl.scene.getObjectByName('glyph_' + i));
+  // zemin
+  const gok = new T.Mesh(new T.SphereGeometry(180, 48, 24), new T.MeshBasicMaterial({ map: await dok('sky.jpg'), side: T.BackSide, toneMapped: false, depthWrite: false })); gok.rotation.set(1.1, .6, 0); sc.add(gok);
+  { const n = 1400, p = new Float32Array(n * 3), c = new Float32Array(n * 3); let s = 7; const R = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < n; i++) { const u = R() * 2 - 1, a = R() * 6.283, q = Math.sqrt(1 - u * u), b = .25 + .75 * R() ** 3; p.set([170 * q * Math.cos(a), 170 * q * Math.sin(a), 170 * u], i * 3); c.set([b, b, b * 1.05], i * 3); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('color', new T.BufferAttribute(c, 3)); sc.add(new T.Points(g, new T.PointsMaterial({ size: 1.7, sizeAttenuation: false, vertexColors: true, toneMapped: false }))); }
+  // gezegenler
+  const kure = new T.SphereGeometry(1, 48, 32); kure.rotateX(Math.PI / 2); const mat = {};
+  for (const g of GEZ) { const m = await dok(g + '.jpg'); mat[g] = g === 'sun' ? new T.MeshBasicMaterial({ map: m, toneMapped: false }) : new T.MeshStandardMaterial({ map: m, roughness: .75, metalness: 0, normalMap: NORMAL.includes(g) ? await dok(g + '_n.jpg', false) : null }); }
+  const hc = document.createElement('canvas'); hc.width = 256; hc.height = 1; { const x = hc.getContext('2d'); for (let i = 0; i < 256; i++) { const u = i / 255, a = u < .06 ? .15 : u < .52 ? .55 + .3 * Math.sin(i * .7) : u < .6 ? .04 : u < .9 ? .8 + .15 * Math.sin(i * 1.3) : .35; x.fillStyle = `rgba(${225 + 25 * u},${200 + 20 * u},${150 + 30 * u},${a})`; x.fillRect(i, 0, 1, 1); } }
+  const hg = new T.RingGeometry(1.3, 2.15, 72, 1); { const p = hg.attributes.position, u = hg.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, (Math.hypot(p.getX(i), p.getY(i)) - 1.3) / .85, .5); } const ht = new T.CanvasTexture(hc); ht.colorSpace = T.SRGBColorSpace; const hm = new T.MeshBasicMaterial({ map: ht, transparent: true, side: T.DoubleSide, depthWrite: false });
+  const pc = document.createElement('canvas'); pc.width = pc.height = 128; { const x = pc.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,220,150,.95)'); g.addColorStop(.35, 'rgba(255,140,50,.38)'); g.addColorStop(1, 'rgba(255,90,30,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); } const pt = new T.CanvasTexture(pc);
+  const kg = await new GLTFLoader().parseAsync(await url['kaya.glb'].arrayBuffer(), ''); const kaya = id => { const o = kg.scene.getObjectByName(id), m = o.isMesh ? o : o.children[0]; return [m.geometry, m.material]; };
+  const lm = new T.MeshStandardMaterial({ color: '#14060f', roughness: .35, metalness: .3 }), lh = new T.MeshBasicMaterial({ color: '#e58bb0', toneMapped: false }), lg = new T.TorusGeometry(1.25, .09, 10, 48);
+  const yap = id => { const g = new T.Group(), m = mat[id] ? new T.Mesh(kure, mat[id]) : id === 'lilith' ? new T.Mesh(kure, lm) : new T.Mesh(...kaya(id)); if (id === 'lilith') m.add(new T.Mesh(lg, lh)); m.scale.setScalar(BOY[id]); g.add(m); g.kure = m; g.rotation.set(-.45, .12, 0); if (id === 'saturn') { const h = new T.Mesh(hg, hm); h.scale.setScalar(BOY.saturn); h.rotation.set(-.75, .25, 0); g.add(h); } if (id === 'sun') { const s = new T.Sprite(new T.SpriteMaterial({ map: pt, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); s.scale.setScalar(2.7); g.add(s); } sc.add(g); return g; };
+  const tr = {}, na = {}; for (const b of [...S.BODIES, ...S.EK]) { tr[b.id] = yap(b.id); na[b.id] = yap(b.id); } const dunya = yap('earth');
+  // etiketler
+  const ets = {}; const etiket = (k, html, cls, p) => { let e = ets[k]; if (!e) { e = ets[k] = document.createElement('span'); et.append(e); } if (e.h !== html || e.className !== cls) { e.innerHTML = e.h = html; e.w = 0; e.className = cls; } e.p = p; e.n = kare; };
+  const alan = () => kap.clientWidth < 700 ? [62, 46] : [16, 16];
+  // çizgi havuzu
+  const cyl = new T.CylinderGeometry(1, 1, 1, 6, 1, true); cyl.rotateX(Math.PI / 2); const hav = []; let hn = 0; const V = new T.Vector3();
+  const cizgi = (a, b, renk, w, op = 1) => { let m = hav[hn]; if (!m) { m = hav[hn] = new T.Mesh(cyl, new T.MeshBasicMaterial({ transparent: true, toneMapped: false })); sc.add(m); } hn++; m.visible = true; m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.lookAt(V.set(...b)); m.scale.set(w, w, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])); m.material.color.set(renk); m.material.opacity = op; };
+  // zaman yolu
+  const yol = new T.Group(), ip = new T.Group(); sc.add(yol, ip);
+  const yolMat = renk => new T.ShaderMaterial({ side: T.DoubleSide, transparent: true, depthWrite: false, uniforms: { c: { value: new T.Color(renk) } }, vertexShader: 'varying float z;varying float l;varying float e;void main(){vec4 w=modelMatrix*vec4(position,1.);z=w.z;l=position.z;vec4 v=viewMatrix*w;e=-v.z;gl_Position=projectionMatrix*v;}', fragmentShader: 'uniform vec3 c;varying float z;varying float l;varying float e;void main(){float g=z>0.?1.:step(.45,fract(l*3.));float a=z>0.?1.-smoothstep(9.,20.,z):1.-smoothstep(20.,34.,-z);a*=smoothstep(2.,7.,e);if(g*a<.02)discard;gl_FragColor=vec4(c,a*(z>0.?.95:.8));\n#include <colorspace_fragment>\n}' });
+  const ym = Object.fromEntries([...S.BODIES, ...S.EK].map(b => [b.id, yolMat(b.c)])); const ips = new T.LineBasicMaterial({ color: '#b7c4ee', transparent: true, opacity: .4, toneMapped: false }); const nm = new T.MeshBasicMaterial({ color: '#fff', toneMapped: false }), kk = new T.SphereGeometry(.06, 10, 8);
+  const cg = new T.BufferGeometry().setFromPoints([...Array(97)].map((_, i) => new T.Vector3(RT * Math.cos(i / 48 * Math.PI), RT * Math.sin(i / 48 * Math.PI), 0))); const cem = [...Array(48)].map(() => { const l = new T.Line(cg, new T.LineBasicMaterial({ color: '#b7c4ee', transparent: true, toneMapped: false })); sc.add(l); return l; });
+  let H = null, rot = 0, pen = null, kare = 0, yorG = []; const aci = l => (l + rot) * D, nok = (l, r, z = 0) => [r * Math.cos(aci(l)), r * Math.sin(aci(l)), z];
+  function tup(N, f, r) { const K = 5, p = new Float32Array(N * K * 3), ix = []; const P = [...Array(N)].map((_, i) => f(i)); for (let i = 0; i < N; i++) { const a = P[Math.max(0, i - 1)], b = P[Math.min(N - 1, i + 1)], q = P[i], tx = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), n = new T.Vector3(q[0], q[1], 0).normalize(), bi = new T.Vector3().crossVectors(tx, n); for (let k = 0; k < K; k++) { const u = k / K * 6.2832, c = Math.cos(u) * r, s = Math.sin(u) * r; p.set([q[0] + n.x * c + bi.x * s, q[1] + n.y * c + bi.y * s, q[2] + n.z * c + bi.z * s], (i * K + k) * 3); if (i) { const o = (i - 1) * K + k, o2 = (i - 1) * K + (k + 1) % K; ix.push(o, o2, o + K, o2, o2 + K, o + K); } } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setIndex(ix); return g; }
+  function yolKur() {
+    const sp = st.span, k = UZ / (sp * DAY), a = st.t - .8 * sp * DAY, b = st.t + 1.5 * sp * DAY; pen = { t: st.t, sp, H, k }; yol.children.forEach(c => c.geometry !== kk && c.geometry.dispose()); yol.clear();
+    const l = sp < 60 ? S.BODIES.map(x => [x.id, x.id === 'moon' ? .2 : .5]) : sp < 800 ? S.BODIES.filter(x => x.id !== 'moon').map(x => [x.id, x.id === 'mercury' ? 1.5 : 2.5]) : sp < 9000 ? [['jupiter', 14], ['saturn', 14], ['uranus', 16], ['neptune', 16], ['pluto', 16]] : [['jupiter', 34], ['saturn', 34], ['uranus', 40], ['neptune', 40], ['pluto', 40]];
+    if (st.ek.chiron) l.push(['chiron', sp < 60 ? .5 : sp < 800 ? 3 : sp < 9000 ? 16 : 40]); if (st.ek.lilith && sp > 60) l.push(['lilith', sp < 800 ? 6 : sp < 9000 ? 20 : 40]); if (st.ek.ast && sp > 60 && sp < 800) for (const a of ['ceres', 'pallas', 'juno', 'vesta']) l.push([a, 3]);
+    const nat = H.kisi ? H.pts.slice(0, 10) : [];
+    for (const [id, adm] of l) { const N = Math.ceil((b - a) / (adm * DAY)) + 1, L = []; const g = tup(N, i => { const t = a + i * adm * DAY, lo = S.lon(id, t); L.push(lo); return nok(lo, RT, -(t - pen.t) * k); }, sp > 9000 ? .024 : .04); const m = new T.Mesh(g, ym[id]); m.frustumCulled = false; yol.add(m);
+      for (const n of nat) for (let i = 1; i < N; i++) { const d0 = S.wrap(L[i - 1] - n.lon), d1 = S.wrap(L[i] - n.lon); if (d0 * d1 < 0 && Math.abs(d0 - d1) < 40) { const s = new T.Mesh(kk, nm); s.position.set(...nok(n.lon, RT, -(a + (i - 1 + d0 / (d0 - d1)) * adm * DAY - pen.t) * k)); yol.add(s); } } }
+    yorG = l.map(x => x[0]);
+  }
+  const yg = new T.Group(); halka.add(yg); const yim = new T.MeshBasicMaterial({ color: '#dbe5ff', toneMapped: false }), yip = new T.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), yk = new T.SphereGeometry(1, 10, 8);
+  function harita(h) { yg.clear(); for (const y of h.yil) { const p = h.yk.some(x => x.y === y), m = new T.Mesh(yk, p ? yip : yim); m.scale.setScalar(p ? .1 : .075 - .013 * Math.max(-1, y.m)); m.position.set(6.46 * Math.cos(y.lon * D), 6.46 * Math.sin(y.lon * D), .05); yg.add(m); }
+    H = h; rot = 180 - h.ac; halka.rotation.z = rot * D; glif.forEach(g => { g.rotation.set(0, 0, -rot * D); }); ip.children.forEach(c => c.geometry.dispose()); ip.clear(); if (h.kisi) for (const p of h.pts.slice(0, 10)) ip.add(new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(...nok(p.lon, RT, 12)), new T.Vector3(...nok(p.lon, RT, -34))]), ips)); pen = null; guncelle(); }
+  // çakışan gezegenleri yay üzerinde aç
+  function ac(l, m) { const a = l.map(p => ({ p, x: p.lon })).sort((u, v) => u.x - v.x), n = a.length; for (let q = 0; q < 400; q++) { let ok = true; for (let i = 0; i < n; i++) { const u = a[i], v = a[(i + 1) % n], d = S.mod(v.x - u.x); if (d < m && n > 1) { const f = (m - d) / 2 + .01; u.x -= f; v.x += f; ok = false; } } if (ok) break; } return a; }
+  const konak = (v, asp) => { const f = Math.max(1, (v === 'yol' ? 1.02 : 1.0) / Math.min(asp, 1.6)); return v === 'harita' ? [[0, 0, 23 * Math.max(1, 1.0 / asp)], [0, 0, 0]] : v === 'gunes' ? [[0, -7 * f, 17.5 * f], [0, 0, 0]] : [[-11.5 * f, 3.6 * f, 17.5 * f], [asp < 1 ? 1.6 : 2.6, asp < 1 ? -.3 : 0, -3]]; };
+  const oc = new OrbitControls(cam, re.domElement); oc.enablePan = false; oc.minDistance = 6; oc.maxDistance = 70; oc.addEventListener('change', () => uyan()); let gec = null, sv = null, sa = 0; oc.addEventListener('start', () => { gec = null; });
+  const sakin = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function kamera(an) { const [p, h] = konak(st.v, cam.aspect); gec = { p0: cam.position.clone(), h0: oc.target.clone(), p1: new T.Vector3(...p), h1: new T.Vector3(...h), s: an || sakin ? -1e9 : performance.now() }; }
+  function guncelle() {
+    if (!H) return; kare++; hn = 0; if (st.v !== sv) { const ilk = sv === null; sv = st.v; kamera(ilk); }
+    const v = st.v, t = st.t, yolda = v === 'yol', gun = v === 'gunes', kat = H.kisi ? (yolda ? 'i' : st.kat) : 'n0'; const spin = t / DAY * .35 % 6.2832;
+    halka.visible = !gun; yol.visible = yolda; ip.visible = yolda;
+    for (const id in tr) { tr[id].visible = na[id].visible = false; tr[id].kure.rotation.z = spin; }
+    if (yolda) { if (!pen || pen.sp !== st.span || pen.H !== H || Math.abs(t - pen.t) > .45 * st.span * DAY) yolKur(); yol.position.z = (t - pen.t) * pen.k; }
+    let ci = 0; if (yolda) { const k = UZ / (st.span * DAY); for (const c of tikler(t - .5 * st.span * DAY, t + 1.25 * st.span * DAY)) { if (!c.b || ci >= cem.length) continue; const z = -(c.t - t) * k, m = cem[ci++]; m.visible = true; m.position.z = z; m.material.opacity = Math.max(0, z > 0 ? .32 - z * .02 : .34 + z * .009); if (z < -1.2 && z > -24) etiket('y' + c.t, c.y, 'yil', [0, RT + .55, z]); } } for (; ci < cem.length; ci++) cem[ci].visible = false;
+    dunya.visible = !gun || true; dunya.position.set(0, 0, 0); dunya.scale.setScalar(1); dunya.kure.rotation.z = t / DAY % 1 * 6.2832;
+    if (gun) {
+      const R = r => 1.02 * Math.pow(r, .46) + .45; for (const b of [...S.BODIES.filter(b => b.id !== 'moon'), { id: 'earth', ad: 'Dünya' }]) {
+        const g = b.id === 'earth' ? dunya : tr[b.id]; g.visible = true; g.scale.setScalar(b.id === 'sun' ? 1.15 : b.id === 'earth' ? .5 : .85); if (b.id === 'sun') { g.position.set(0, 0, 0); etiket('g-sun', 'Güneş', '', [0, -.95, 0]); continue; }
+        const h = S.helio(b.id, t), r = R(h.r), a = h.lon * D; g.position.set(r * Math.cos(a), r * Math.sin(a), 0); etiket('g-' + b.id, b.ad, '', [r * Math.cos(a), r * Math.sin(a) - .62, 0]);
+        const m = cem[ci = cem.findIndex(x => !x.visible)]; m.visible = true; m.position.set(0, 0, 0); m.scale.setScalar(r / RT); m.material.opacity = b.id === 'earth' ? .75 : .32;
+        if (b.id === 'earth') { const ml = S.lon('moon', t) * D, q = tr.moon; q.visible = true; q.scale.setScalar(.35); q.position.set(g.position.x + .5 * Math.cos(ml), g.position.y + .5 * Math.sin(ml), 0); }
+      }
+    } else {
+      cem.forEach(c => { c.scale.setScalar(1); }); const T0 = [...S.BODIES, ...S.ekler(st.ek)].map(b => ({ ...b, lon: S.lon(b.id, t) })), dar = kap.clientWidth < 520, aks = [['ac', 'AC', H.ac], ['mc', 'MC', H.mc]];
+      if (yolda) {
+        for (const b of T0) { const g = tr[b.id]; g.visible = true; g.scale.setScalar(.92); g.position.set(...nok(b.lon, RT, .05)); etiket('t-' + b.id, `<span class="g" style="position:static;color:${b.c}">${b.g}</span>`, '', nok(b.lon, RT - .82, .3)); }
+        if (H.kisi) for (const x of S.transits(H, t, st.orb, st.ek)) cizgi(nok(S.lon(x.p.id, t), RT), nok(x.n.lon, RT), RENK[x.asp.k], .022, .9);
+        dunya.scale.setScalar(.8);
+      } else {
+        dunya.scale.setScalar(.72); H.cusps.forEach((c, i) => { const k = i % 3 === 0; cizgi(nok(c, .7, -.1), nok(c, 5.02, -.1), k ? '#dfe6f2' : '#5b73cf', k ? .022 : .012, k ? .9 : .8); const m = c + S.mod(H.cusps[(i + 1) % 12] - c) / 2; etiket('e' + i, i + 1, 'ev', nok(m, 1.02)); });
+        const kon = (l, harf, r, re_, ol, dr) => { for (const { p, x } of ac(l, dr)) { const g = harf === 't' ? tr[p.id] : na[p.id], d = S.dms(p.lon); if (g) { g.visible = true; g.scale.setScalar(ol); g.position.set(...nok(x, r, .25)); if (harf === 'n') g.kure.rotation.z = 1; } cizgi(nok(p.lon, 5.0, .02), nok(x, r, .02), p.c, .014, .8); etiket(harf + p.id, `<span class="g" style="position:static;color:${p.c}">${p.g}</span>${dar && l === iki ? '' : d.d + '°'}${p.rx ? '<span class="g" style="display:inline;position:static;font-size:.8em">℞</span>' : ''}`, Math.abs(Math.sin(aci(x))) > .6 ? 'dik' : '', [...nok(x, re_, .3), Math.abs(Math.sin(aci(x))) > .6 ? 0 : Math.cos(aci(x))]); } }; let iki = null;
+        const ast = S.EK.filter(e => e.ek === 'ast').map(e => e.id), sig = p => !(dar && kat === 'i' && ast.includes(p.id)); /* telefonda iki katman birlikteyken asteroitler çizilmez */
+        const no = H.pts.filter(sig), tn = T0.filter(sig).map(b => ({ ...b, rx: b.id !== 'lilith' && S.speed(b.id, t) < 0 }));
+        if (kat === 'i') { kon(tn, 't', 4.35, 3.62, tn.length > 11 ? .7 : .8, tn.length > 11 ? 10.5 : 11); iki = no; kon(no, 'n', 2.85, 2.2, .62, 17); for (const x of S.transits(H, t, st.orb, st.ek)) if (sig(x.p) && sig(x.n)) cizgi(nok(S.lon(x.p.id, t), 1.75), nok(x.n.lon, 1.75), RENK[x.asp.k], .024); }
+        else { const l = kat === 't' ? tn : no; kon(l, kat === 't' ? 't' : 'n', 4.3, 3.4, l.length > 12 ? .85 : 1, l.length > 12 ? 13 : 13.5); const as = kat === 't' ? tn.flatMap((a, i) => tn.slice(i + 1).map(b => ({ a, b, ...S.aspectOf(a.lon, b.lon) }))).filter(x => x.asp) : H.asp.filter(x => x.a.id.length > 2 && x.b.id.length > 2); for (const x of as) if (x.asp.a) cizgi(nok(x.a.lon, 2.75), nok(x.b.lon, 2.75), RENK[x.asp.k], .012 + .016 * (1 - x.orb / 8), .95); }
+      }
+      if (!yolda && kap.clientWidth > 700) { const ys = new Set(); for (const { y } of H.yk) { if (ys.has(y)) continue; ys.add(y); etiket('s' + y.ad, y.ad.split(' (')[0], 'yil', [...nok(y.lon, 6.8), -Math.cos(aci(y.lon))]); } }
+      for (const [k, y, l] of aks) { cizgi(nok(l, 6.28), nok(l, 6.6), '#ff6a52', .03); etiket(k, y, 'aks', nok(l, 6.98)); }
+    }
+    for (let i = hn; i < hav.length; i++) hav[i].visible = false; for (const k in ets) if (ets[k].n !== kare) { ets[k].remove(); delete ets[k]; } uyan();
+  }
+  const boyut = () => { const w = kap.clientWidth, h = kap.clientHeight; if (!w || !h) return; re.setSize(w, h, false); const [u, a] = alan(), k = h - u - a; cam.aspect = w / k; cam.setViewOffset(w, k, 0, -u, w, h); if (sv !== null) { kamera(true); guncelle(); } };
+  function resim() {
+    if (gec) { const k = Math.min(1, (performance.now() - gec.s) / 1100), e = k * k * (3 - 2 * k); cam.position.lerpVectors(gec.p0, gec.p1, e); oc.target.lerpVectors(gec.h0, gec.h1, e); if (k === 1) gec = null; oc.update(); }
+    re.render(sc, cam); const w = kap.clientWidth, h = kap.clientHeight; const yx = [], gx = []; for (const k of Object.keys(ets).sort((a, b) => ets[b].p[2] - ets[a].p[2])) { const e = ets[k]; V.set(e.p[0], e.p[1], e.p[2]).project(cam); let g = V.z < 1; if (k[0] === 'y' && g) { const X = (V.x + 1) / 2 * w; if (yx.some(q => Math.abs(q - X) < 46) || (1 - V.y) / 2 * h < (w < 700 ? 66 : 80)) g = false; else yx.push(X); } if (!e.w) { e.w = e.offsetWidth; e.hh = e.offsetHeight; } if (k[0] === 'g') { const X = (V.x + 1) / 2 * w, Y = (1 - V.y) / 2 * h; if (gx.some(q => Math.abs(q[0] - X) < (q[2] + e.w) / 2 && Math.abs(q[1] - Y) < 14)) g = false; else gx.push([X, Y, e.w]); } e.style.transform = `translate(${((V.x + 1) / 2 * w - e.w / 2 - (e.p[3] || 0) * Math.max(0, e.w / 2 - 9)).toFixed(1)}px,${((1 - V.y) / 2 * h - e.hh / 2).toFixed(1)}px)`; e.style.visibility = g ? '' : 'hidden'; }
+  }
+  let raf = 0, son = 0; function dongu(n) { raf = 0; const dt = Math.min(.1, (n - son) / 1000); son = n; const o = adim(dt); resim(); if (o || gec) uyan(); } function uyan() { if (!raf) { if (performance.now() - son > 200) son = performance.now(); raf = requestAnimationFrame(dongu); } }
+  new ResizeObserver(boyut).observe(kap); boyut(); document.fonts?.ready.then(() => { for (const k in ets) ets[k].w = 0; uyan(); });
+  return { harita, guncelle, uyan, resim, kamera };
+}

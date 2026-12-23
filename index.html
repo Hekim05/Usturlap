@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Usturlap</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Doğum haritası, transitler ve 3D zaman yolu">
+<meta name="theme-color" content="#040b2c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+@font-face{font-family:'Marcellus';font-weight:400;font-display:swap;src:url(lib/marcellus-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20C0}
+@font-face{font-family:'Marcellus';font-weight:400;font-display:swap;src:url(lib/marcellus-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:'Alegreya Sans';font-weight:400;font-display:swap;src:url(lib/alegreya-sans-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20C0}
+@font-face{font-family:'Alegreya Sans';font-weight:400;font-display:swap;src:url(lib/alegreya-sans-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:'Alegreya Sans';font-weight:700;font-display:swap;src:url(lib/alegreya-sans-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20C0}
+@font-face{font-family:'Alegreya Sans';font-weight:700;font-display:swap;src:url(lib/alegreya-sans-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:Gok;src:url(assets/glyphs.woff2) format('woff2')}
+:root{color-scheme:dark;--bg:#040b2c;--pan:#0c1d63;--pan2:#142a82;--ink:#f6f8ff;--dim:#b7c4ee;--mer:#ff6a52;--tur:#4fd8ca;--cizgi:#2b439f}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}
+body{font-variant-numeric:lining-nums;background:var(--bg);color:var(--ink);font:17px/1.45 'Alegreya Sans',system-ui,sans-serif;overflow:hidden;display:grid;grid-template:minmax(0,58%) auto minmax(0,1fr)/minmax(0,1fr)}
+h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.1;margin:0}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;min-height:44px}
+:focus-visible{outline:2px solid var(--mer);outline-offset:2px}.g{font-family:Gok,'Noto Sans Symbols',serif;font-weight:400}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#sahne{position:relative;overflow:hidden;background:#040b2c}
+#sahne canvas{position:absolute;inset:0;width:100%!important;height:100%!important;touch-action:none;display:block}
+#et{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#et span{position:absolute;left:0;top:0;white-space:nowrap;font-size:14px;line-height:1;text-shadow:0 0 5px #040b2c,0 0 3px #040b2c;will-change:transform}
+#et .g{font-size:19px;margin-right:2px}#et .yil{color:var(--dim)}#et .ev{color:#93a5e4;font-size:13px}#et .aks{font-weight:700}
+#ust{position:absolute;left:16px;right:16px;top:12px;display:flex;justify-content:space-between;gap:12px;pointer-events:none}
+#ust h1{font-size:clamp(25px,3.4vw,40px)}#ust p{margin:3px 0 0;color:var(--dim);font-size:15px;line-height:1.25}
+#tarihK{position:relative;display:inline-block;pointer-events:auto}#tarihK input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+#tarihK:focus-within h1{outline:2px solid var(--mer);outline-offset:4px}
+#gor{pointer-events:auto;display:grid;align-content:start;justify-items:end}
+#gor button{padding:0 0 0 14px;font-size:16px;min-height:38px;color:var(--dim);border-right:3px solid transparent;padding-right:9px}
+#gor button[aria-pressed=true]{color:var(--ink);border-color:var(--mer)}
+#kat{position:absolute;left:16px;bottom:10px;background:#040b2ccc;border:1px solid #4a64c8;border-radius:4px;min-height:44px;padding:0 8px;font-size:16px}
+#et .dik{text-align:center}#et .dik .g{display:block;margin:0}
+@media(max-width:899px){#gor{position:fixed;display:none}#kat{left:auto;right:12px;top:12px;bottom:auto;max-width:158px}}
+#gor2{display:none;position:absolute;left:0;right:0;bottom:0}#gor2 button{flex:1;color:var(--dim);font-size:16px}#gor2 button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -3px var(--mer)}@media(max-width:899px){#gor2{display:flex}}
+#yuk{position:absolute;inset:0;background:#040b2c url(assets/poster.jpg) center/cover;display:grid;place-items:end center;padding-bottom:26px;transition:opacity .7s;z-index:3}
+#yuk p{margin:0;background:#040b2ccc;padding:6px 14px}
+</style>
+<main id="sahne" aria-label="3D harita">
+  <div id="et"></div>
+  <div id="ust"><div><label id="tarihK"><h1 id="tarih">Usturlap</h1><input type="date" id="tarihG" aria-label="Tarih seç"></label><p id="alt"></p></div>
+  <div id="gor"><button data-v="yol">Zaman yolu</button><button data-v="harita">Harita</button><button data-v="gunes">Güneş sistemi</button></div></div>
+  <select id="kat" aria-label="Haritada gösterilen"><option value="i">İkisi birlikte</option><option value="n">Doğum</option><option value="t">Transit</option></select>
+  <div id="gor2"><button data-v="yol">Zaman yolu</button><button data-v="harita">Harita</button><button data-v="gunes">Güneş sistemi</button></div>
+  <div id="yuk"><p id="yukY">Usturlap hazırlanıyor</p></div>
+</main>
+<style>
+#zaman{background:var(--pan);position:relative}
+#cet{display:block;width:100%;height:58px;touch-action:none;cursor:grab}
+#tus{display:flex;align-items:center;gap:4px;padding:0 10px 6px}
+#oyna{width:46px;height:46px;border-radius:50%;background:var(--mer);display:grid;place-items:center;flex:none}#oyna svg{width:20px;fill:#1b0703}
+#hiz{flex:1;accent-color:var(--mer);height:44px;min-width:50px;margin:0 6px}
+#ara{display:flex}#ara button,.kk{padding:0 8px;color:var(--dim);font-size:15px}#ara button[aria-pressed=true]{color:var(--ink);font-weight:700}
+.kk{color:var(--tur)}#hizY{position:absolute;left:0;right:0;top:3px;text-align:center;pointer-events:none;font-size:14px;color:var(--dim)}
+</style>
+<section id="zaman" aria-label="Zaman kontrolü">
+  <canvas id="cet" aria-label="Zaman çizelgesi, sürükleyerek tarihi değiştir"></canvas>
+  <div id="tus"><button id="oyna" aria-label="Oynat"></button><input type="range" id="hiz" min="0" max="100" value="45" aria-label="Oynatma hızı">
+  <div id="ara"><button data-s="30">1 ay</button><button data-s="365">1 yıl</button><button data-s="4383">12 yıl</button><button data-s="30681">Ömür</button></div><button class="kk" id="bugun">Bugün</button></div>
+</section>
+<style>
+#yan{display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--bg)}
+#sek{display:flex;overflow-x:auto;background:var(--pan2)}#sek button{flex:1 0 auto;padding:0 12px;color:var(--dim)}#sek button[aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:700}
+#pan{overflow-y:auto;padding:18px 16px 40px;overscroll-behavior:contain}
+#pan h2{font-size:25px;margin:0 0 6px}#pan h2:not(:first-child){margin-top:30px}#pan p{margin:0 0 12px;max-width:62ch}.dim{color:var(--dim)}
+.sat{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:2px 8px;padding:9px 0;border-bottom:1px solid var(--cizgi);align-items:baseline;width:100%;text-align:left}
+.sat .g{font-size:21px;line-height:1}.sat small{grid-column:2/4;color:var(--dim);font-size:15px}.y{color:var(--tur)}.z{color:var(--mer)}.n{color:#fff}
+.cub{display:grid;grid-template-columns:78px minmax(0,1fr) 26px;gap:8px;align-items:center;padding:4px 0}.cub i{display:block;height:14px}
+.cip{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.cip button{border:1px solid #4a64c8;border-radius:4px;padding:0 12px;font-size:16px;color:var(--dim)}.cip button[aria-pressed=true]{background:var(--tur);border-color:var(--tur);color:#04231f;font-weight:700}summary{min-height:44px;padding:10px 0;cursor:pointer;color:var(--tur)}
+.art{padding:14px 0;border-bottom:1px solid var(--cizgi)}.art h3{font-size:20px;margin-bottom:5px}.art p{margin:0 0 4px!important}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}form label{display:grid;gap:3px;font-size:15px;color:var(--dim)}form .t{grid-column:1/-1}
+#yedek{width:100%;resize:vertical;font:16px/1.4 monospace}
+form input,form select,#evs,#yedek{background:var(--pan);border:1px solid #4a64c8;min-height:46px;padding:6px 10px;color:var(--ink);font-size:17px;width:100%;border-radius:4px}
+.ana{background:var(--mer);color:#1b0703;font-weight:700;padding:0 18px;border-radius:4px}.ikn{color:var(--dim);padding:0 10px}
+.kis{display:flex;align-items:center;border-bottom:1px solid var(--cizgi)}.kis button:first-child{flex:1;text-align:left;padding:9px 0}.kis b{display:block}.sec b{color:var(--tur)}
+@media(min-width:900px){body{grid-template:minmax(0,1fr) auto/minmax(0,1fr) 420px}#yan{grid-column:2;grid-row:1/3}#et span{font-size:16px}#et .g{font-size:23px}#cet{height:66px}}
+</style>
+<aside id="yan"><div id="sek" role="tablist"><button data-p="gun" role="tab">Transit</button><button data-p="harita" role="tab">Harita</button><button data-p="yorum" role="tab">Yorum</button><button data-p="donem" role="tab">Dönemler</button><button data-p="kisi" role="tab">Kişiler</button></div><div id="pan" role="tabpanel" tabindex="0"></div></aside>
+<style>#bild{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#f6f8ff;color:#040b2c;padding:10px 18px;border-radius:4px;z-index:9}</style>
+<script>
+const APP_VERSION = '2026.12.23-1';
+{ // kurulum, sürüm ve çevrimdışı çalışma
+  let istek = null; const kurulu = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  window.KURULUM = { html: () => (kurulu() ? '' : istek ? '<h2>Uygulama</h2><p><button class="ana" data-kur>Usturlap’ı kur</button></p>' : '<h2>Uygulama</h2><p class="dim">Kurmak için tarayıcı menüsünden “Ana ekrana ekle” ya da “Uygulamayı yükle” seçeneğini kullan.</p>') + '<p class="dim">Sürüm ' + APP_VERSION + '</p>', kur: () => { istek?.prompt(); istek = null; } };
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); istek = e; window.__panel?.(); }); addEventListener('appinstalled', () => window.__panel?.());
+  const bild = y => { const d = document.createElement('div'); d.id = 'bild'; d.setAttribute('role', 'status'); d.textContent = y; document.body.append(d); setTimeout(() => d.remove(), 3500); };
+  navigator.storage?.persist?.();
+  if ('serviceWorker' in navigator) { const vardi = !!navigator.serviceWorker.controller; let bir = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!vardi || bir) return; bir = true; try { sessionStorage.yeni = 1; } catch { } location.reload(); }); addEventListener('load', () => navigator.serviceWorker.register('./sw.js')); }
+  try { if (sessionStorage.yeni) { delete sessionStorage.yeni; bild('Yeni sürüm yüklendi'); } } catch { }
+}
+</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
+<script src="./lib/astronomy.browser.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
