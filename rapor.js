@@ -16,7 +16,9 @@ export const OKU = {
   pluto: { k: ['Bu konuda köklü ve yavaş bir dönüşüm başlar', 'işlevini yitireni bırakmak', 'kontrolü zorlamak'], y: ['Derin bir yenilenme, dirençsiz ilerler', 'gücünü yapıcı kullanmak', 'değişimi fark etmeden geçirmek'], z: ['Güç ve kontrol konuları yüzeye çıkar', 'neyi bırakacağını görmek', 'inatlaşma, takıntı'] },
 };
 export const KONU = { sun: 'kimliğin ve yaşam yönün', moon: 'duyguların ve güven ihtiyacın', mercury: 'düşünme ve iletişim biçimin', venus: 'sevgi ve değer anlayışın', mars: 'isteğin ve harekete geçme biçimin', jupiter: 'inancın ve büyüme alanın', saturn: 'sorumlulukların ve sınırların', uranus: 'özgürlük ihtiyacın', neptune: 'hayallerin ve sezgin', pluto: 'güçle ve değişimle ilişkin', chiron: 'eski yaran ve ondan öğrendiklerin', ac: 'kendini ortaya koyma biçimin', mc: 'mesleğin ve hedeflerin' };
-const HIZ = { moon: .5, sun: 3, mercury: 2, venus: 2.4, mars: 4.5, jupiter: 7, saturn: 9, chiron: 5, uranus: 9, neptune: 8.5, pluto: 9.5 }, HEDEF = { sun: 3, moon: 3, ac: 3, mc: 2.8, mercury: 2, venus: 2, mars: 2, chiron: 1.1 }, ACW = [1.25, .6, 1.05, .8, 1.05];
+export const HIZ = { moon: .5, sun: 3, mercury: 2, venus: 2.4, mars: 4.5, jupiter: 7, saturn: 9, chiron: 5, uranus: 9, neptune: 8.5, pluto: 9.5 };
+export const HEDEF = { sun: 3, moon: 3, ac: 3, mc: 2.8, mercury: 2, venus: 2, mars: 2, chiron: 1.1 };
+const ACW = [1.25, .6, 1.05, .8, 1.05];
 export const tur = asp => asp.a === 0 ? 'k' : asp.k;
 
 export function rapor(ch, a, b, ek = {}) {
