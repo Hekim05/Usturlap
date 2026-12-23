@@ -18,12 +18,12 @@ const g = p => p.g.length > 1 ? `<b>${p.g}</b>` : `<span class="g" style="color:
 const LO = Date.UTC(1801, 0, 1), HI = Date.UTC(2199, 0, 1);
 const EKB = [['chiron', 'Chiron'], ['lilith', 'Lilith'], ['ast', 'Asteroitler'], ['yil', 'Sabit yıldızlar'], ['mini', 'Mini grafik'], ['an', 'Açı anı']];
 
-const st = { t: Date.now(), v: 'yol', kat: 'i', span: 4383, oyna: false, p: 'gun', orb: 1.5, evs: 'P', kisi: null, birim: 'gun', say: 25, ikinci: null, rg: '', yk: '', gy: 0, konum: 'Ankara', ym: 'donem', rap: { tur: 'ay', a: '', b: '' }, ek: { chiron: true, lilith: true, ast: true, yil: true } };
+const st = { t: Date.now(), v: 'yol', kat: 'i', span: 4383, oyna: false, p: 'gun', orb: 1.5, evs: 'P', kisi: null, birim: 'gun', say: 25, ikinci: null, rg: '', yk: '', hl: 'pirinc', gy: 0, konum: 'Ankara', ym: 'donem', rap: { tur: 'ay', a: '', b: '' }, ek: { chiron: true, lilith: true, ast: true, yil: true } };
 try { Object.assign(st, JSON.parse(localStorage.usturlapAyar || '{}'), { t: Date.now(), oyna: false }); } catch { }
 st.ek.mini ??= true; st.ek.an ??= true;
 let kisiler = []; try { kisiler = JSON.parse(localStorage.usturlapKisiler || '[]'); } catch { }
 let AL = null, koleksiyon = null, harita, olaylar = [], duzen = null, SAHNE = null;
-const ayarYaz = () => { try { localStorage.usturlapAyar = JSON.stringify({ v: st.v, kat: st.kat, span: st.span, p: st.p, orb: st.orb, evs: st.evs, kisi: st.kisi, ek: st.ek, birim: st.birim, konum: st.konum, yuk: st.yuk, say: st.say, ikinci: st.ikinci, rg: st.rg, yk: st.yk, ym: st.ym, rap: st.rap }); } catch { } };
+const ayarYaz = () => { try { localStorage.usturlapAyar = JSON.stringify({ v: st.v, kat: st.kat, span: st.span, p: st.p, orb: st.orb, evs: st.evs, kisi: st.kisi, ek: st.ek, birim: st.birim, konum: st.konum, yuk: st.yuk, say: st.say, ikinci: st.ikinci, rg: st.rg, yk: st.yk, hl: st.hl, ym: st.ym, rap: st.rap }); } catch { } };
 const an = k => { const [y, m, d] = k.tarih.split('-').map(Number), [h, i] = k.saat.split(':').map(Number); const b = new Date(0); b.setUTCFullYear(y, m - 1, d); b.setUTCHours(h, i); return +b - k.fark * 6e4; };
 const gecerli = k => k && typeof k.id === 'string' && /^[\w-]{1,40}$/.test(k.id) && typeof k.ad === 'string' && /^\d{4}-\d\d-\d\d$/.test(k.tarih) && /^\d\d:\d\d$/.test(k.saat) && [k.lat, k.lng, k.fark].every(Number.isFinite);
 const secili = () => kisiler.find(k => k.id === st.kisi) || kisiler[0];
@@ -62,6 +62,7 @@ const P = {
       + `<h2>Denge</h2>` + cub('Ateş', el[0], '#e2402b') + cub('Toprak', el[1], '#1f8a78') + cub('Hava', el[2], '#eef4fb') + cub('Su', el[3], '#3f6bea') + '<div style="height:12px"></div>' + cub('Öncü', ni[0], '#4fd8ca') + cub('Sabit', ni[1], '#4fd8ca') + cub('Değişken', ni[2], '#4fd8ca')
       + `<h2>Açılar</h2>` + harita.asp.map(x => sat([g(x.a), `${x.a.ad} ${asA(x)} ${x.b.ad}`], `${x.orb.toFixed(1)}°`)).join('')
       + (st.ek.yil ? `<h2>Sabit yıldızlar</h2><p class="dim">Doğum haritasıyla 1° içinde kavuşanlar.</p>` + (harita.yk.map(x => sat(['<span class="g">★</span>', `${x.y.ad} ${asA({ asp: S.ASPECTS[0] })} ${x.p.ad}`], `${x.orb.toFixed(1)}°`, `${x.y.iyi}. Zorlayıcı yanı: ${x.y.zor}.`)).join('') || '<p>Bu haritada yok.</p>') + `<details><summary>${harita.yil.length} yıldızın konumu</summary>${harita.yil.map(y => sat(['<span class="g">★</span>', y.ad], yer(y.lon))).join('')}</details>` : '')
+      + `<h2>Halka</h2><div class="cip"><button data-hl="pirinc" aria-pressed="${st.hl !== 'mine'}">Pirinç usturlap</button><button data-hl="mine" aria-pressed="${st.hl === 'mine'}">Renkli mine</button></div>`
       + `<h2>Evler</h2><select id="evs" aria-label="Ev sistemi">${[['P', 'Placidus'], ['W', 'Tam burç'], ['E', 'Eşit ev']].map(([a, b]) => `<option value="${a}" ${a === st.evs ? 'selected' : ''}>${b}</option>`).join('')}</select>${harita.used !== st.evs ? '<p>Bu enlemde Placidus tanımsız; eşit ev kullanıldı.</p>' : ''}`
       + harita.cusps.map((c, i) => sat([`<b>${i + 1}</b>`, bas(M.EV[i])], yer(c))).join('');
   },
@@ -291,6 +292,7 @@ $('pan').addEventListener('click', e => {
   if (d.gy) { st.gy = Math.max(1802, Math.min(2196, harita.GD.yil + +d.gy)); gdKur(); ayarYaz(); const y = $('pan').scrollTop; panel(); $('pan').scrollTop = y; ciz(true); return; }
   if ('gdgos' in d) { okuma(false); st.v = 'harita'; st.kat = 'g'; ayarYaz(); ciz(true); return; }
   if ('gdon' in d) { st.ym = 'donem'; st.rap = { tur: 'ozel', a: iso(new Date(harita.GD.t)), b: iso(new Date(harita.GD.t2 - DAY)) }; donemGoster(); return; }
+  if (d.hl) { st.hl = d.hl; ayarYaz(); ciz(true); panel(true); return; }
   if ('pdf' in d) { pdfIndir(b); return; }
   if (d.ikinci) { st.ikinci = st.ikinci === d.ikinci ? null : d.ikinci; haritaKur(); if (harita.H2) sinGoster(); return; }
   if ('sinyeni' in d) { duzen = { yeni: 1, sin: 1, id: 'k' + Date.now().toString(36), ad: '', tarih: '', saat: '12:00', yer: '', lat: '', lng: '', fark: 180 }; st.p = 'kisi'; panel(); return; }

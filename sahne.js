@@ -6,6 +6,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as S from './astro.js';
 import { acilar } from './sinastri.js';
 import { EV } from './metin.js';
+import { HALKA, halkaYap } from './halka.js';
 import { devYap, halkaGeo, halkaDoku } from './devler.js';
 const D = Math.PI / 180, DAY = 864e5, RT = 4.25, UZ = 26; // UZ: bir zaman aralığının 3D uzunluğu
 const BOY = { sun: .5, moon: .36, mercury: .3, venus: .36, mars: .34, jupiter: .47, saturn: .38, uranus: .37, neptune: .37, pluto: .28, earth: .62, chiron: .27, ceres: .26, pallas: .25, juno: .24, vesta: .25, lilith: .24 };
@@ -23,7 +24,11 @@ export async function kur({ konum, kap, et, st, tikler, adim, ilerle }) {
   await Promise.all(dos.map(async f => { const r = await fetch('assets/' + f); if (!r.ok) throw Error(f); const o = [], rd = r.body.getReader(); for (; ;) { const { done, value } = await rd.read(); if (done) break; o.push(value); al += value.length; ilerle(al, Math.max(al, TOP)); } url[f] = new Blob(o, { type: f.endsWith('jpg') ? 'image/jpeg' : '' }); }));
   const dok = async (f, renk = true) => { const t = new T.Texture(await createImageBitmap(url[f], { imageOrientation: 'flipY' })); t.flipY = false; if (renk) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; t.wrapS = T.RepeatWrapping; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.needsUpdate = true; return t; };
   const gl = await new GLTFLoader().parseAsync(await url['ring.glb'].arrayBuffer(), ''); const halka = new T.Group(); halka.add(gl.scene); sc.add(halka);
-  const glif = [...Array(12)].map((_, i) => gl.scene.getObjectByName('glyph_' + i));
+  const glif = [...Array(12)].map((_, i) => gl.scene.getObjectByName('glyph_' + i)), glM = glif.map(g => g.material), eski = gl.scene.children.filter(o => !o.name.startsWith('glyph_'));
+  /* pirinç halka ayrıca iner; inene kadar ve istenirse renkli mine halka görünür */
+  let pirinc = null, pirY = false; const altin = new T.MeshStandardMaterial({ color: '#ffe3a6', metalness: .55, roughness: .3, emissive: '#7a5520', emissiveIntensity: .55, envMapIntensity: 1.6 }), lacv = new T.MeshStandardMaterial({ color: '#12307e', metalness: .1, roughness: .3 });
+  async function pirGetir() { if (pirY) return; pirY = true; const L = new T.TextureLoader(), al = b => Promise.all(HALKA(b).map((f, i) => L.loadAsync('assets/' + f).then(t => { if (!i) t.colorSpace = T.SRGBColorSpace; return t; }))); try { pirinc = halkaYap(innerWidth >= 900 && re.capabilities.maxTextureSize >= 8192 ? await al(true).catch(() => al(false)) : await al(false)); pirinc.visible = false; halka.add(pirinc); guncelle(); } catch { pirY = false; } }
+  function halkaSec() { const p = st.hl !== 'mine'; if (p && !pirinc) pirGetir(); const v = p && !!pirinc; if (pirinc) pirinc.visible = v; eski.forEach(o => { o.visible = !v; }); glif.forEach((g, i) => { g.material = v ? (i % 4 === 2 ? lacv : altin) : glM[i]; }); }
   // zemin
   const gok = new T.Mesh(new T.SphereGeometry(180, 48, 24), new T.MeshBasicMaterial({ map: await dok('sky.jpg'), side: T.BackSide, toneMapped: false, depthWrite: false })); gok.rotation.set(1.1, .6, 0); sc.add(gok);
   { const n = 1400, p = new Float32Array(n * 3), c = new Float32Array(n * 3); let s = 7; const R = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < n; i++) { const u = R() * 2 - 1, a = R() * 6.283, q = Math.sqrt(1 - u * u), b = .25 + .75 * R() ** 3; p.set([170 * q * Math.cos(a), 170 * q * Math.sin(a), 170 * u], i * 3); c.set([b, b, b * 1.05], i * 3); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('color', new T.BufferAttribute(c, 3)); sc.add(new T.Points(g, new T.PointsMaterial({ size: 1.7, sizeAttenuation: false, vertexColors: true, toneMapped: false }))); }
@@ -90,7 +95,7 @@ export async function kur({ konum, kap, et, st, tikler, adim, ilerle }) {
   function guncelle() {
     if (!H) return; kare++; hn = 0; ip2.length = 0; if (gv() !== sv) { const ilk = sv === null; sv = gv(); if (!ilk && !rg) { const r = alan(); if (r.u !== reg.u || r.k !== reg.k) yerles(r); } kamera(ilk); }
     const v = st.v, t = st.t, yolda = v === 'yol', gun = v === 'gunes', kat = H.kisi ? (yolda ? 'i' : (st.kat === 's' && !H.H2) || (st.kat === 'g' && !H.GD) ? 'i' : st.kat) : 't'; const spin = t / DAY * .35 % 6.2832;
-    halka.visible = !gun; yol.visible = yolda; ip.visible = yolda;
+    halkaSec(); halka.visible = !gun; yol.visible = yolda; ip.visible = yolda;
     bant.visible = false; for (const id in tr) { tr[id].visible = na[id].visible = false; tr[id].kure.rotation.z = spin; }
     if (yolda) { if (!pen || pen.sp !== st.span || pen.H !== H || Math.abs(t - pen.t) > .45 * st.span * DAY) yolKur(); yol.position.z = (t - pen.t) * pen.k; }
     let ci = 0; if (yolda) { const k = UZ / (st.span * DAY); for (const c of tikler(t - .5 * st.span * DAY, t + 1.25 * st.span * DAY)) { if (!c.b || ci >= cem.length) continue; const z = -(c.t - t) * k, m = cem[ci++]; m.visible = true; m.position.z = z; m.material.opacity = Math.max(0, z > 0 ? .32 - z * .02 : .34 + z * .009); if (z < -1.2 && z > -24) etiket('y' + c.t, c.y, 'yil', [0, RT + .55, z]); } } for (; ci < cem.length; ci++) cem[ci].visible = false;
