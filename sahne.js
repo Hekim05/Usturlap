@@ -34,7 +34,7 @@ export async function kur({ konum, kap, et, st, tikler, adim, ilerle }) {
   const tr = {}, na = {}; for (const b of [...S.BODIES, ...S.EK]) { tr[b.id] = yap(b.id); na[b.id] = yap(b.id); } const dunya = yap('earth');
   // etiketler
   const ets = {}; const etiket = (k, html, cls, p) => { let e = ets[k]; if (!e) { e = ets[k] = document.createElement('span'); et.append(e); } if (e.h !== html || e.className !== cls) { e.innerHTML = e.h = html; e.w = 0; e.className = cls; } e.p = p; e.n = kare; };
-  const alan = () => document.body.classList.contains('kucuk') ? [6, 6] : kap.clientWidth < 700 ? [62, 46] : [16, 16];
+  const alan = () => document.body.classList.contains('kucuk') ? [6, 6] : innerWidth < 900 ? [62, kap.classList.contains('mg') ? 102 : 46] : [16, 16];
   // çizgi havuzu
   const cyl = new T.CylinderGeometry(1, 1, 1, 6, 1, true); cyl.rotateX(Math.PI / 2); const hav = []; let hn = 0; const V = new T.Vector3();
   const cizgi = (a, b, renk, w, op = 1) => { let m = hav[hn]; if (!m) { m = hav[hn] = new T.Mesh(cyl, new T.MeshBasicMaterial({ transparent: true, toneMapped: false })); sc.add(m); } hn++; m.visible = true; m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.lookAt(V.set(...b)); m.scale.set(w, w, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])); m.material.color.set(renk); m.material.opacity = op; };
@@ -108,5 +108,5 @@ export async function kur({ konum, kap, et, st, tikler, adim, ilerle }) {
   }
   let raf = 0, son = 0; function dongu(n) { raf = 0; const dt = Math.min(.1, (n - son) / 1000); son = n; const o = adim(dt); resim(); if (o || gec) uyan(); } function uyan() { if (!raf) { if (performance.now() - son > 200) son = performance.now(); raf = requestAnimationFrame(dongu); } }
   new ResizeObserver(boyut).observe(kap); boyut(); document.fonts?.ready.then(() => { for (const k in ets) ets[k].w = 0; uyan(); });
-  return { harita, guncelle, uyan, resim, kamera };
+  return { boyut, harita, guncelle, uyan, resim, kamera };
 }
