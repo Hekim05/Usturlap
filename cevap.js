@@ -68,7 +68,7 @@ export const AILE = {
     pluto: ['Dürüst bir konuşma bağı kökten güçlendirir.', 'Seni yöneten ya da kıskanan biri görünür olabilir; sınırını net çiz.'],
   },
 };
-export const HANGI = { evsat: 'mulk', ev: 'mulk', tasinma: 'mulk', arac: 'mulk', borc: 'para', para: 'para', kurmak: 'is', is: 'is', terfi: 'is', ishayat: 'is', imza: 'belge', hukuk: 'belge', miras: 'belge', evlilik: 'iliski', ask: 'iliski', es: 'iliski', egitim: 'egitim', yol: 'egitim', proje: 'uretim', hobi: 'uretim', bahce: 'uretim', aile: 'aile', iletisim: 'sosyal', arkadas: 'sosyal', saglik: 'saglik' };
+export const HANGI = { evsat: 'mulk', ev: 'mulk', tasinma: 'mulk', arac: 'mulk', borc: 'para', para: 'para', kurmak: 'is', is: 'is', terfi: 'is', ishayat: 'is', ust: 'is', isekip: 'is', imza: 'belge', hukuk: 'belge', miras: 'belge', evlilik: 'iliski', ask: 'iliski', es: 'iliski', egitim: 'egitim', yol: 'egitim', proje: 'uretim', hobi: 'uretim', bahce: 'uretim', aile: 'aile', iletisim: 'sosyal', arkadas: 'sosyal', saglik: 'saglik' };
 export const EVAILE = ['saglik', 'para', 'sosyal', 'aile', 'uretim', 'saglik', 'iliski', 'belge', 'egitim', 'is', 'sosyal', 'saglik'];
 /* ne zaman ne yapılır: [destek aralığında, dikkat aralığında, arada] */
 export const PLAN = {

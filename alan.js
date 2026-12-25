@@ -62,3 +62,16 @@ export function dilim(t, gun) {
   if (gun <= 1830) { const q = m - m % 3; return { a: +new Date(y, q, 1), b: +new Date(y, q + 3, 1), tip: 'ceyrek', n: 15 }; }
   return { a: +new Date(y, 0, 1), b: +new Date(y + 1, 0, 1), tip: 'yil', n: 24 };
 }
+
+/* Niyet şiddeti: [a, b] aralığını ömür boyunca aynı uzunluktaki dönemlerle karşılaştırır, 0-100 yüzdelik döner.
+   il(p): doğum noktasının soruyla ilgisi, agir(id): gezegenin niyetteki ağırlığı, uy(id, asp): açı türü niyete uyuyor mu */
+const IZ = new Map(); // gezegen konumları ömür boyu bir kez hesaplanır
+function izAl(ch, id, ad) { const c = ch.t + id + ad; let v = IZ.get(c); if (!v) { const n = Math.ceil(86 * YIL / (ad * DAY)); v = new Float64Array(n + 2); let o = S.lon(id, ch.t); v[0] = o; for (let i = 1; i < n + 2; i++) { o += S.wrap(S.lon(id, ch.t + i * ad * DAY) - o); v[i] = o; } if (IZ.size > 40) IZ.clear(); IZ.set(c, v); } return v; }
+export function siddet(ch, a, b, il, agir, uy) {
+  const uzun = (b - a) / DAY > 62, ids = (uzun ? KUME.orta : KUME.kisa).filter(id => agir(id) > 0), T = S.targets(ch).map(p => [p.lon, il(p)]).filter(x => x[1] > 0), ADIM = { sun: 5, mercury: 2, venus: 4, mars: 6 }, son = ch.t + 85 * YIL;
+  const kur = ids.map(id => ({ id, ad: ADIM[id] || 20, w: HIZ[id] * agir(id), A: S.ASPECTS.map((q, i) => [q.a, uy(id, q) ? ACW[i] : 0]).filter(x => x[1]) })).filter(k => k.A.length), dis = a < ch.t || b > son;
+  const kon = (k, t) => { if (dis) return S.lon(k.id, t); const v = izAl(ch, k.id, k.ad), x = (t - ch.t) / (k.ad * DAY), i = Math.floor(x); return v[i] + (v[i + 1] - v[i]) * (x - i); };
+  const puan = (p, q, f) => { const n = Math.max(6, Math.min(90, Math.round((q - p) / DAY / (uzun ? 6 : 1)))); let s = 0; for (let i = 0; i < n; i++) { const t = p + (q - p) * (i + .5) / n; for (const k of kur) { const l = f(k, t); for (const [h, g] of T) { const d = Math.abs(S.wrap(l - h)); for (const [ac, w] of k.A) { const o = Math.abs(d - ac); if (o < 2) s += k.w * w * g * (1 - o / 2); } } } } return s / n; };
+  const sure = Math.min(b - a, 20 * YIL), iz = (k, t) => { const v = izAl(ch, k.id, k.ad), x = (t - ch.t) / (k.ad * DAY), i = Math.floor(x); return v[i] + (v[i + 1] - v[i]) * (x - i); }, M = 160, ben = puan(a, b, kon); let alt = 0;
+  for (let i = 0; i < M; i++) { const p = ch.t + (85 * YIL - sure) * (i + .5) / M, v = puan(p, p + sure, iz); if (v < ben) alt++; else if (v === ben) alt += .5; } return Math.round(alt / M * 100);
+}
