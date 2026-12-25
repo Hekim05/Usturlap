@@ -19,27 +19,27 @@ const KAV = { sun: .7, mercury: .5, venus: 1, mars: .2, jupiter: 1, saturn: .15,
 export const kume = gun => gun > 1100 ? 'uzun' : gun > 62 ? 'orta' : 'kisa';
 const YV = ['jupiter', 'saturn', 'uranus', 'neptune', 'pluto'], KUME = { uzun: YV, orta: ['mars', ...YV], kisa: ['sun', 'mercury', 'venus', 'mars', ...YV] };
 
-export function alanlar(ch) {
-  const T = S.targets(ch).filter(p => HIZ[p.id] || ['moon', 'ac', 'mc'].includes(p.id)), yon = ALAN.map(a => YONET[Math.floor(S.mod(ch.cusps[a.ana - 1]) / 30)]);
-  const ilgi = T.map(p => ALAN.map((a, i) => Math.min(1.6, (a.gez[p.id] || 0) + (['ac', 'mc'].includes(p.id) ? 0 : a.ev[p.ev] || 0) + (yon[i] === p.id ? .8 : 0))));
+export function alanlar(ch, L = ALAN) { // L: dört ana alan ya da yazılan konu ipuçları
+  const T = S.targets(ch).filter(p => HIZ[p.id] || ['moon', 'ac', 'mc'].includes(p.id)), yon = L.map(a => YONET[Math.floor(S.mod(ch.cusps[a.ana - 1]) / 30)]);
+  const ilgi = T.map(p => L.map((a, i) => Math.min(1.6, (a.gez[p.id] || 0) + (['ac', 'mc'].includes(p.id) ? 0 : a.ev[p.ev] || 0) + (yon[i] === p.id ? .8 : 0))));
   function ham(t, k, not) { // not: her katkıyı bildirir, tepe noktasının nedenini bulmak için
-    const r = ALAN.map(() => [0, 0]);
+    const r = L.map(() => [0, 0]);
     for (const id of KUME[k]) { const l = S.lon(id, t), ev = S.houseOf(l, ch.cusps);
-      T.forEach((p, j) => { const d = Math.abs(S.wrap(l - p.lon)); for (let q = 0; q < 5; q++) { const o = Math.abs(d - S.ASPECTS[q].a); if (o >= ORB) continue; const w = HIZ[id] * ACW[q] * (1 - o / ORB), u = q === 0 ? KAV[id] : S.ASPECTS[q].k === 'y' ? 1 : 0; ALAN.forEach((a, i) => { const v = w * ilgi[j][i] * (a.ana === ev ? 1.25 : 1); r[i][0] += v * u; r[i][1] += v * (1 - u); if (not && v) not(i, id, p, S.ASPECTS[q], v * u, v * (1 - u)); }); } }); }
+      T.forEach((p, j) => { const d = Math.abs(S.wrap(l - p.lon)); for (let q = 0; q < 5; q++) { const o = Math.abs(d - S.ASPECTS[q].a); if (o >= ORB) continue; const w = HIZ[id] * ACW[q] * (1 - o / ORB), u = q === 0 ? KAV[id] : S.ASPECTS[q].k === 'y' ? 1 : 0; L.forEach((a, i) => { const v = w * ilgi[j][i] * (a.ana === ev ? 1.25 : 1); r[i][0] += v * u; r[i][1] += v * (1 - u); if (not && v) not(i, id, p, S.ASPECTS[q], v * u, v * (1 - u)); }); } }); }
     return r;
   }
   const olc = {}; /* 100: bu haritanın 84 yıllık seyrinde en yoğun %5'lik düzey */
-  const olcek = k => olc[k] ??= (() => { const h = [...Array(300)].map((_, i) => ham(ch.t + (i + .5) * 84 * YIL / 300, k)); return ALAN.map((_, i) => h.flatMap(x => x[i]).sort((a, b) => a - b)[Math.floor(600 * .95)] || 1); })();
+  const olcek = k => olc[k] ??= (() => { const h = [...Array(300)].map((_, i) => ham(ch.t + (i + .5) * 84 * YIL / 300, k)); return L.map((_, i) => h.flatMap(x => x[i]).sort((a, b) => a - b)[Math.floor(600 * .95)] || 1); })();
   const ref = {}, dl = new Map(), bel = new Map(); /* ızgara noktaları saklanır, oynatırken yalnızca yeni noktalar hesaplanır */
   const an = (t, k) => { const c = k + t; let v = bel.get(c); if (!v) { const m = olcek(k); v = ham(t, k).map((x, i) => x.map(y => y / m[i] * 100)); if (bel.size > 4000) bel.clear(); bel.set(c, v); } return v; };
-  const zemin = ALAN.map((a, i) => { const s = Math.floor(S.mod(ch.cusps[a.ana - 1]) / 30), y = ch.pts.find(p => p.id === yon[i]); return { burc: s, y, icinde: ch.pts.filter(p => p.ev === a.ana && S.BODIES.some(b => b.id === p.id)) }; });
+  const zemin = L.map((a, i) => { const s = Math.floor(S.mod(ch.cusps[a.ana - 1]) / 30), y = ch.pts.find(p => p.id === yon[i]); return { burc: s, y, icinde: ch.pts.filter(p => p.ev === a.ana && S.BODIES.some(b => b.id === p.id)) }; });
   return {
     an, zemin, ilgi: (id, i) => ilgi[T.findIndex(p => p.id === id)]?.[i] || 0,
     /* bir takvim diliminin değeri: her alan için [destek, emek], kendi ömrünün olağanına göre 0-100 yüzdelik */
     ort(q, gun) {
       const k = kume(gun), c = k + q.a + q.tip; let v = dl.get(c); if (v) return v;
-      const h = (a, b, n) => { const r = ALAN.map(() => [0, 0]); for (let i = 0; i < n; i++) an(a + (b - a) * (i + .5) / n, k).forEach((x, j) => { r[j][0] += x[0] / n; r[j][1] += x[1] / n; }); return r; };
-      const R = ref[k + q.tip] ??= (() => { const l = [...Array(240)].map((_, i) => { const a = ch.t + (i + .5) * 84 * YIL / 240; return h(a, a + q.b - q.a, q.tip === 'gun' ? 1 : 4); }); return ALAN.map((_, j) => [0, 1].map(y => l.map(x => x[j][y]).sort((a, b) => a - b))); })();
+      const h = (a, b, n) => { const r = L.map(() => [0, 0]); for (let i = 0; i < n; i++) an(a + (b - a) * (i + .5) / n, k).forEach((x, j) => { r[j][0] += x[0] / n; r[j][1] += x[1] / n; }); return r; };
+      const R = ref[k + q.tip] ??= (() => { const l = [...Array(240)].map((_, i) => { const a = ch.t + (i + .5) * 84 * YIL / 240; return h(a, a + q.b - q.a, q.tip === 'gun' ? 1 : 4); }); return L.map((_, j) => [0, 1].map(y => l.map(x => x[j][y]).sort((a, b) => a - b))); })();
       const p = (l, x) => { let a = 0, b = 0; for (const y of l) { if (y < x) a++; if (y <= x) b++; } return Math.round((a + b) / 2 / l.length * 100); };
       v = h(q.a, q.b, q.n).map((x, j) => [p(R[j][0], x[0]), p(R[j][1], x[1])]); dl.set(c, v); return v;
     },
@@ -47,7 +47,7 @@ export function alanlar(ch) {
     neden(t, gun, i, y, n = 2) { const l = []; ham(t, kume(gun), (j, id, p, asp, d, z) => { if (j === i && [d, z][y] > .5) l.push({ v: [d, z][y], id, ad: `${S.BODIES.find(b => b.id === id).ad} ${asp.ad} ${p.ad}` }); }); return l.sort((a, b) => b.v - a.v).slice(0, n); },
     yon: (id, asp) => asp.a === 0 ? (KAV[id] >= .5 ? 0 : 1) : asp.k === 'y' ? 0 : 1,
     /* a..b arasında n noktalı seri */
-    seri(a, b, n = 60) { const k = kume((b - a) / DAY), t = [...Array(n + 1)].map((_, i) => a + (b - a) * i / n), v = t.map(x => an(x, k)); const kes = x => Math.min(100, x); return ALAN.map((_, i) => { const D = v.map(x => x[i][0]), Z = v.map(x => x[i][1]), d = D.map(kes), z = Z.map(kes), o = x => Math.round(x.reduce((p, q) => p + q, 0) / x.length), e = x => t[x.indexOf(Math.max(...x))]; return { t, d, z, od: o(d), oz: o(z), td: e(D), tz: e(Z), md: Math.round(Math.max(...d)), mz: Math.round(Math.max(...z)) }; }); },
+    seri(a, b, n = 60) { const k = kume((b - a) / DAY), t = [...Array(n + 1)].map((_, i) => a + (b - a) * i / n), v = t.map(x => an(x, k)); const kes = x => Math.min(100, x); return L.map((_, i) => { const D = v.map(x => x[i][0]), Z = v.map(x => x[i][1]), d = D.map(kes), z = Z.map(kes), o = x => Math.round(x.reduce((p, q) => p + q, 0) / x.length), e = x => t[x.indexOf(Math.max(...x))]; return { t, d, z, od: o(d), oz: o(z), td: e(D), tz: e(Z), md: Math.round(Math.max(...d)), mz: Math.round(Math.max(...z)) }; }); },
   };
 }
 /* tek kelimelik durum. d ve z, kişinin kendi ömür boyu dağılımındaki yüzdelik konumudur (50 = olağan); eşikler iki yön için aynıdır */
