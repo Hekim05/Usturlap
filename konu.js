@@ -18,16 +18,32 @@ export const KONULAR = [
   T('yol', 'Seyahat', /(seyahat|tatil|gezi|yolculuk|yurt ?disi|ucus|bilet)/, 9, { 9: 1, 3: .7 }, { jupiter: .7, mercury: .6 }, 'uzak yollar (9. ev) ve kısa yolculuklar (3. ev)', 'Plan yapmak ve yola çıkmak daha rahat okunur.', 'Program değişikliğine karşı esnek plan isteyebilir.', 'belge ve vize süresi, iptal şartları, hava durumu, sigorta', 0),
   T('proje', 'Proje ve yayın', /(proje|yayin|kitap|uygulama|sunum|kanal|etkinlik|acilis|lansman|tanitim)/, 10, { 10: .9, 5: .8, 3: .6 }, { mc: .7, mercury: .7, sun: .5 }, 'görünürlük (10. ev), yaratıcılık (5. ev) ve anlatım (3. ev)', 'Ortaya koymak, anlatmak ve ilgi toplamak daha kolay okunur.', 'Tamamlamak ve ayrıntıları düzeltmek daha çok emek isteyebilir.', 'eksik işler listesi, deneme, duyuru takvimi, geri bildirim', 0),
   T('aile', 'Aile ve çocuklar', /(aile|cocuk|anne|baba|kardes|akraba|ogl|kizim)/, 4, { 4: 1, 5: .8 }, { moon: 1, venus: .3 }, 'ev ve aile (4. ev) ile çocuklar (5. ev)', 'Birlikte zaman geçirmek ve konuşmak daha kolay okunur.', 'İşi ve sorumluluğu paylaşmak daha çok özen isteyebilir.', 'herkesin programı, iş bölümü, önceden konuşmak', 0),
+  T('saglik', 'Sağlık ve enerji', /(saglik|saglig|enerji|yorgun|uyku|dinlen|\bstres|\bspor|kondisyon|\bbeden|zinde|beslen|bagisik)/, 6, { 6: 1, 1: .8, 12: .5 }, { moon: .6, sun: .5, mars: .4, saturn: .3 }, 'günlük düzen ve alışkanlıklar (6. ev), beden ve canlılık (1. ev), dinlenme (12. ev)', 'Enerjini toplamak, düzen kurmak ve iyi bir alışkanlığa başlamak daha kolay okunur.', 'Tempoyu düşürmek, uykuya ve dinlenmeye daha çok yer açmak iyi gelebilir.', 'uyku düzeni, hareket, su ve dengeli beslenme, düzenli kontrollerin; bir belirtin varsa takvime bakmadan hekime başvur', 0),
 ];
-export const HAZIR = ['para', 'ev', 'is', 'imza', 'tasinma', 'evlilik', 'egitim', 'yol'];
+/* tıbbi karar içeren sözcükler: genel sağlık yorumu verilir, tarih önerilmez */
+const TIBBI = /(hasta|ameliyat|operasyon|tedavi|ilac|hamile|gebe|dogum yap|sezaryen|tup bebek|kanser|tumor|teshis|tahlil|doktor|hekim|rahatsizlig|\bagri|seker\b|diyabet|tansiyon|kalp|estetik|dis cek|implant|\basi ol|check ?up)/;
+export const HAZIR = ['para', 'ev', 'is', 'saglik', 'imza', 'tasinma', 'evlilik', 'egitim', 'yol'];
 const DUR = [
-  [/(hasta|saglik|ameliyat|tedavi|ilac|hamile|gebe|dogum yap|tup bebek|kanser|teshis|depres|\bolum|\bolecek|vefat|intihar)/, 'Sağlık, gebelik ve yaşamla ilgili konular burada değerlendirilmez. Tarih ve karar için hekimine danış.'],
+  [/(intihar|kendime zarar|yasamak istem|depres|bunalim)/, 'Bu konu bir gökyüzü yorumuna bırakılmayacak kadar önemli. Güvendiğin birine ya da bir ruh sağlığı uzmanına bugün ulaş; kendini tehlikede hissediyorsan 112’yi ara.'],
+  [/(\bolum|\bolecek|\bolur mu|vefat|\bomrum)/, 'Yaşam süresi ve kayıplarla ilgili sorular burada yorumlanmaz; gökyüzü bu konuda bilgi vermez.'],
   [/(borsa|hisse|kripto|bitcoin|coin|forex|bahis|kumar|loto|piyango|iddaa|altin al|doviz)/, 'Alım satım, bahis ve şans oyunları için zamanlama değerlendirilmez; gökyüzünün bu konuda öngörü gücüne dair kanıt yok ve para kaybettirebilir.'],
 ];
 const sade = s => s.toLocaleLowerCase('tr').replace(/[çğıöşüâî]/g, c => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i' })[c]).replace(/\s+/g, ' ').trim();
 /* metinden en çok iki konu; bulunamazsa boş liste, değerlendirilmeyen konularda açıklama */
 export function konuBul(metin) {
-  const s = sade(metin); if (!s) return { l: [] }; const d = DUR.find(x => x[0].test(s)); if (d) return { l: [], dur: d[1] }; const l = [];
+  const s = sade(metin); if (!s) return { l: [] }; const d = DUR.find(x => x[0].test(s)); if (d) return { l: [], dur: d[1] }; if (TIBBI.test(s)) return { l: [KONULAR.find(k => k.id === 'saglik')], tibbi: true }; const l = [];
   for (const k of KONULAR) { const m = s.match(k.re); if (!m || (k.id === 'ev' && l.some(x => ['evsat', 'tasinma'].includes(x.id))) || (k.id === 'imza' && l.length && !/imza|sozlesme/.test(s))) continue; l.push(k); }
   const t = l.find(x => x.id === 'tasinma'), r = t && !/(tapu|satin|\bal(mak|im|ma|ir|sam)?\b)/.test(s) ? l.filter(x => x.id !== 'ev') : l; return { l: r.slice(0, 2) };
 }
+/* gezegen x sağlık cümleleri: [destek, emek]. Tempo ve düzenle sınırlıdır, hastalık bildirmez */
+export const SAGLIK = {
+  sun: ['Canlılık artar; açık havada hareket iyi gelebilir.', 'Günü fazla doldurmamak, enerjini tek işe toplamak yardımcı olur.'],
+  mercury: ['Alışkanlıklarını yazıp düzenlemek kolaylaşır.', 'Zihin yorulabilir; ekrana ve habere ara vermek rahatlatır.'],
+  venus: ['Bakım, dinlenme ve keyifli öğünler için rahat bir zaman.', 'Keyif uğruna ölçü kaçabilir; küçük dengeler yeter.'],
+  mars: ['Harekete geçmek kolaylaşır; düzenli yürüyüş ya da spora başlamak için uygun.', 'Acele ve yorgunluk artabilir; ağır işe ısınarak başlamak, araçta ve aletlerde dikkatli olmak iyi olur.'],
+  jupiter: ['İyimserlik ve toparlanma isteği artar; yeni bir alışkanlığı genişletmek kolaylaşır.', 'Ölçüyü kaçırma eğilimi olabilir; yeme, içme ve iş yükünde sınır koymak dengeler.'],
+  saturn: ['Düzen tutmak kolaylaşır; uyku saati ve kontrolleri takvime bağlamak için iyi zaman.', 'Yük ağırlaşabilir; dinlenmeyi ertelememek ve yardım istemek önemli.'],
+  uranus: ['Farklı bir hareket ya da rutin denemek kolaylaşır.', 'Düzen sık bozulabilir; uyku saatini sabit tutmak dengeler.'],
+  neptune: ['Dinlenmek, müzik ve sakin zaman iyi gelebilir.', 'Enerji dalgalanabilir; uykuya öncelik vermek, belirsiz bir şikâyeti hekime sormak yerinde olur.'],
+  pluto: ['Eski bir alışkanlığı kökten değiştirmek için güçlü bir istek doğar.', 'Kendini fazla yormamak, değişimi küçük adımlara bölmek dengeler.'],
+};

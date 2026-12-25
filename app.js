@@ -3,7 +3,7 @@ import * as S from './astro.js';
 import * as M from './metin.js';
 import { rapor, tur, OKU, KONU, HIZ, HEDEF } from './rapor.js';
 import { AYR, SORU } from './ayrinti.js';
-import { KONULAR as IPUCU, HAZIR, konuBul } from './konu.js';
+import { KONULAR as IPUCU, HAZIR, SAGLIK, konuBul } from './konu.js';
 import { KONULAR, acilar, konular, anlat } from './sinastri.js';
 import { susle, dugmeden, HOP } from './ses.js';
 import { GUNEV, AYEV, KOSE } from './yillik.js';
@@ -176,7 +176,7 @@ function alanYorum(r, R) {
 /* yazılan ipucunu seçili döneme göre okur */
 let kK = '', KA = null;
 function konuYorum(r, R) {
-  const { l, dur } = konuBul(st.konu || ''), cip = `<div class="cip" role="group" aria-label="Hazır konular">${HAZIR.map(i => IPUCU.find(k => k.id === i)).map(k => `<button data-konu="${k.ad}" aria-pressed="${l.some(x => x.id === k.id)}">${k.ad}</button>`).join('')}${st.konu ? '<button data-konu="">Temizle</button>' : ''}</div>`;
+  const { l, dur, tibbi } = konuBul(st.konu || ''), cip = `<div class="cip" role="group" aria-label="Hazır konular">${HAZIR.map(i => IPUCU.find(k => k.id === i)).map(k => `<button data-konu="${k.ad}" aria-pressed="${l.some(x => x.id === k.id)}">${k.ad}</button>`).join('')}${st.konu ? '<button data-konu="">Temizle</button>' : ''}</div>`;
   let h = `<h2 id="konuB">Konu ipucu</h2><p>Aklındaki konuyu yaz, seçili dönem o konuya göre okunsun.</p><form id="kof"><label class="t">Konu<input id="koM" maxlength="80" enterkeyhint="go" placeholder="Örneğin ev alımı, para girişi" value="${esc(st.konu)}"></label><div class="t"><button class="ana">Değerlendir</button></div></form>${cip}`;
   if (!st.konu) return h; if (dur) return h + `<p role="status">${dur}</p>`; if (!l.length) return h + `<p role="status">“${esc(st.konu)}” ifadesini bir konuya bağlayamadım. Başka bir sözcük dene ya da yukarıdan hazır bir konu seç.</p>`;
   const c = [harita.t, harita.ac, harita.used, l.map(k => k.id)].join(); if (c !== kK) { KA = alanlar(harita, l); kK = c; }
@@ -185,17 +185,22 @@ function konuYorum(r, R) {
   l.forEach((k, i) => {
     const v = V.map(x => x[i]), G = genel(v), sira = Q.map((q, j) => ({ q, d: v[j][0], z: v[j][1], k: durum(...v[j]) })).filter(x => gel(x.q)).sort((a, b) => (b.d - b.z) - (a.d - a.z)), iyi = sira.filter(x => 'Dd'.includes(x.k)).slice(0, R.gun > 62 ? 2 : 3).sort((a, b) => a.q.a - b.q.a), emek = sira.filter(x => 'Zz'.includes(x.k)).slice(-2).sort((a, b) => a.q.a - b.q.a), ad = x => `<b>${dilimAd(x.q)}</b>`;
     const ned = (x, y) => { const n = KA.neden(ort(x.q), R.gun, i, y, 1)[0]; return n ? ` (${n.ad})` : ''; };
-    const tr = R.P.filter(x => x.p.id !== 'chiron' && (!ile || x.pen.at(-1).b > sim) && KA.ilgi(x.h.id, i) >= .35).map(x => ({ x, y: KA.yon(x.p.id, x.asp), w: x.w * KA.ilgi(x.h.id, i) * (k.ev[x.gev] ? 1.25 : 1) })).sort((a, b) => b.w - a.w), kart = y => tr.filter(o => o.y === y).slice(0, 2).map(({ x }) => `<button class="sat" data-t="${x.k[0]?.t ?? x.enT}">${g(x.p)}<span>${x.p.ad} ${asA(x)} ${x.h.ad}</span><span class="dim">${tarihK(x.k[0]?.t ?? x.enT)}</span><small>${x.anlam}. ${y ? 'Dikkat: ' + x.dikkat : 'Fırsat: ' + x.firsat}.</small></button>`).join('');
+    const tr = R.P.filter(x => x.p.id !== 'chiron' && (!ile || x.pen.at(-1).b > sim) && KA.ilgi(x.h.id, i) >= .35).map(x => ({ x, y: KA.yon(x.p.id, x.asp), w: x.w * KA.ilgi(x.h.id, i) * (k.ev[x.gev] ? 1.25 : 1) })).sort((a, b) => b.w - a.w), kart = y => tr.filter(o => o.y === y).slice(0, 2).map(({ x }) => `<button class="sat" data-t="${x.k[0]?.t ?? x.enT}">${g(x.p)}<span>${x.p.ad} ${asA(x)} ${x.h.ad}</span><span class="dim">${tarihK(x.k[0]?.t ?? x.enT)}</span><small>${k.id === 'saglik' ? SAGLIK[x.p.id][y] : `${x.anlam}. ${y ? 'Dikkat: ' + x.dikkat : 'Fırsat: ' + x.firsat}.`}</small></button>`).join('');
     const ya = R.evre.filter(e => e.ad === 'Yeniay' && k.ev[e.ev] >= .6 && (!ile || e.t > sim)).slice(0, 2), mr = [], md = R.dur.filter(d => d.p.id === 'mercury'); if (k.imza) { if (md[0] && !md[0].geri) mr.push([r.a, md[0].t]); md.forEach((d, j) => { if (d.geri) mr.push([d.t, md[j + 1]?.t ?? r.b]); }); } const mg = mr.filter(x => !ile || x[1] > sim).slice(0, 3);
-    h += `<div class="art kon"><h3>${simge(G.k)} ${k.ad}: ${DURUM[G.k][0].toLocaleLowerCase('tr')}</h3><p>${G.k === 'd' ? k.d : G.k === 'z' ? k.z : G.k === 's' ? 'Bu dönemde konu göksel olarak öne çıkmıyor; olağan düzeninde ilerler.' : 'Destek ve emek birbirine yakın; zamanı seçmek fark yaratır.'} ${bas(sayim(v, Q[0].tip))}.</p>
+    if (tibbi) { // tıbbi konu: dönemin geneli okunur, gün ya da ay önerilmez
+      h += `<div class="art kon"><h3>${simge(G.k)} ${k.ad}: ${DURUM[G.k][0].toLocaleLowerCase('tr')}</h3><p>${G.k === 'd' ? k.d : G.k === 'z' ? k.z : G.k === 's' ? 'Bu dönemde beden ve düzen konuları göksel olarak öne çıkmıyor; alıştığın düzeni korumak yeterli okunur.' : 'Enerjinin inip çıktığı bir dönem okunur; yükü bölmek ve dinlenmeyi baştan plana koymak iyi gelebilir.'}</p>
+        <p><b class="y">Destek:</b> yakınlarından yardım istemek, işi paylaşmak, kendine toparlanma zamanı ayırmak.</p><p><b class="em">Emek:</b> randevuları, soruları ve sonuçları yazılı takip etmek; yorgunluğu görmezden gelmemek.</p><p><b>Tarih neden yok?</b> Ameliyat, tedavi, ilaç ve gebelikte zamanı tıbbi durum belirler. Uygun tarihi hekiminle kararlaştır; bir randevuyu gökyüzüne göre erteleme.</p><p><b>Hekimine sorabileceklerin:</b> seçenekler, beklemenin riski, hazırlık ve iyileşme süresi.</p><p class="dim">Okunan alanlar: ${k.ne}. Bu yorum hastalık ya da iyileşme göstermez.</p></div>`; return;
+    }
+    h += `<div class="art kon"><h3>${simge(G.k)} ${k.ad}: ${DURUM[G.k][0].toLocaleLowerCase('tr')}</h3><p>${G.k === 'd' ? k.d : G.k === 'z' ? k.z : G.k === 's' ? 'Bu dönemde konu göksel olarak öne çıkmıyor; olağan düzeninde ilerler.' : k.id === 'saglik' ? 'Enerjinin inip çıktığı bir dönem okunur; yükü bölmek ve dinlenmeyi baştan planlamak iyi gelebilir.' : 'Destek ve emek birbirine yakın; zamanı seçmek fark yaratır.'} ${bas(sayim(v, Q[0].tip))}.</p>
       <div class="tkv" style="--n:${Q.length};--bos:${Q.length > 20 ? 1 : 3}px"><span></span>${Q.map(q => `<small>${et(q)}</small>`).join('')}<span>Konu</span>${Q.map((q, j) => { const u = durum(...v[j]); return `<button data-t="${ort(q)}" style="background:${DURUM[u][1]}" aria-label="${k.ad}, ${dilimAd(q)}: ${DURUM[u][0]}"></button>`; }).join('')}</div>
       <p style="margin-top:12px"><b class="y">Daha akıcı:</b> ${iyi.length ? `${iyi.map(x => ad(x) + ned(x, 0)).join(', ')}. ${G.k === 'd' ? '' : k.d}` : sira.length ? `Belirgin biçimde akıcı bir bölüm yok; en dengeli görünen ${ad(sira[0])}.` : ''}</p>
       <p><b class="em">Daha çok emek:</b> ${emek.length ? `${emek.map(x => ad(x) + ned(x, 1)).join(', ')}. ${G.k === 'z' ? '' : k.z}` : 'Fazladan emek isteyen belirgin bir bölüm yok.'}</p>
       ${ya.length ? `<p><b>Başlangıç için yeniay:</b> ${ya.map(e => `${tarihK(e.t)}, ${e.ev}. evinde`).join('; ')}. Gelenekte niyet ve ilk adım zamanı sayılır.</p>` : ''}${mg.length ? `<p><b>Merkür geri gidiyor:</b> ${mg.map(x => `${tarihK(x[0])} – ${tarihK(x[1])}`).join('; ')}. Gelenekte imzadan önce ikinci kez okumak önerilir.</p>` : ''}
       ${kart(0) || kart(1) ? `<p><b>Konuya dokunan transitler</b></p>${kart(0)}${kart(1)}` : ''}
-      <p style="margin-top:12px"><b>Gökyüzünden bağımsız bak:</b> ${k.k}.</p><p class="dim">Okunan alanlar: ${k.ne}.${harita.kisi.belirsiz ? ' Doğum saatin kesin olmadığı için evler, dolayısıyla bu sonuç değişebilir.' : ''}</p></div>`;
+      <p style="margin-top:12px"><b>Gökyüzünden bağımsız bak:</b> ${k.k}.</p><p class="dim">Okunan alanlar: ${k.ne}.${k.id === 'saglik' ? ' Renkler hastalık ya da iyileşme göstermez; yalnızca tempo ve düzen önerisidir.' : ''}${harita.kisi.belirsiz ? ' Doğum saatin kesin olmadığı için evler, dolayısıyla bu sonuç değişebilir.' : ''}</p></div>`;
   });
-  return h + `<p class="dim">Renkler olacakları değil, konunun ne kadar emek isteyebileceğini gösterir. Bilimsel bir öngörü değildir; alım, satım ve sözleşme kararını buna göre verme.</p>`;
+  if (tibbi) return h + '<p class="dim">Bilimsel bir öngörü değildir; tıbbi değerlendirmenin yerini tutmaz.</p>';
+  return h + `<p class="dim">Renkler olacakları değil, konunun ne kadar emek isteyebileceğini gösterir. Bilimsel bir öngörü değildir; para, sözleşme ve sağlık kararını buna göre verme.</p>`;
 }
 function konuAyarla(m) { st.konu = m.trim().slice(0, 80); ayarYaz(); const y = $('pan').scrollTop; panel(); alanCanli(); $('pan').scrollTop = y; document.querySelector('.kon,#konuB')?.scrollIntoView({ block: 'start' }); }
 /* tarih değiştikçe takvimdeki sütun, açıklama ve iki yana çubuklar güncellenir */
