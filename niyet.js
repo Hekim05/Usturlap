@@ -61,3 +61,46 @@ TUR.terfi = {
 };
 for (const [g, t] of Object.entries({ jupiter: 'Yükselme için en verimli arka plandır; yaklaşık on iki yılda bir gelir.', saturn: 'Kariyerin sorumluluk zirvesidir: önce yük artar, makam o yükü taşıdığın görüldükçe gelir; hemen değil, sabırla.', uranus: 'Yükselme düz merdivenle değil, sıçrama ya da görev değişikliğiyle olur.', neptune: 'Unvan sınırlarını bulanıklaştırır; görev tanımını yazılı istemezsen yetkisiz sorumluluk kalabilir.', pluto: 'Güç dengesi yeniden kurulurken senin payın da değişir.' })) EVDEN[g].terfi = t;
 HUKUM.saglik = (y, n, g) => n === 'iyi' ? [`Bu dönem ${y} belirgin bir güçlenme işareti yok; kazandığın düzeni korumak yeter.`, `Hafif bir toparlanma desteği var; ${y} etkisi düzenli olursan hissedilir.`, `Evet, ${y} toparlanma ve güç toplama için iyi günler var. Yeni bir alışkanlığı o günlerde başlat.`, `Evet, ${y} ömrünün güçlü destek dönemlerinden biri. Kalıcı bir düzen kurmak için kaçırma.`][g] : [`Astrolojik olarak ${y} özel bir uyarı görmüyorum; olağan düzenin yeterli. Aşağıdaki dikkat günleri küçük ayarlar içindir.`, `Hafif bir uyarı var: ${y} küçük yorgunluk işaretlerini ciddiye al, dinlenmeyi geciktirme.`, `Evet, ${y} özen isteyen dönemler var. Bütün zamana yayılmıyor; aşağıdaki tarihlerde yükünü azalt.`, `Evet, ${y} özen uyarısı güçlü. Bu dönemde tempoyu düşürmek ve düzenli dinlenmek öncelik olmalı.`][g];
+/* yorumların son sözü. YONU: gezegenin gösterdiği yön [destek, dikkat]; ANAHTAR: aynı gezegen ikinci kez çıkarsa tek sözcük; ADIM: konunun işi [destek günlerinde, dikkat günlerinde, hazırlıkta] */
+export const YONU = {
+  sun: ['Yönün <b>öne çıkmak</b>: kararını kendi adınla ver, arkada bekleme.', 'Yönün <b>sadeleşmek</b>: haklı çıkmaya değil, ne istediğini netleştirmeye çalış.'],
+  moon: ['Yönün <b>yakınlaşmak</b>: seni rahat ettiren kişiye ve yere yaslan.', 'Yönün <b>sakinleşmek</b>: o anki duyguyla karar verme, bir gece bekle.'],
+  mercury: ['Yönün <b>konuşmak</b>: soruyu sor, yazıyı gönder, cevabı bekleme listesinden çıkar.', 'Yönün <b>netleştirmek</b>: duyduğunla değil, yazılı olanla ilerle.'],
+  venus: ['Yönün <b>uzlaşmak</b>: tatlı dille iste, gönül alarak ilerle.', 'Yönün <b>ölçülü olmak</b>: hoşuna gideni değil, işine yarayanı seç.'],
+  mars: ['Yönün <b>harekete geçmek</b>: ertelediğin adımı şimdi at.', 'Yönün <b>yavaşlamak</b>: gücünü tartışmaya değil, tek bir işe harca.'],
+  jupiter: ['Yönün <b>büyümek</b>: kapıyı çalan sen ol, istediğini açıkça söyle.', 'Yönün <b>daraltmak</b>: her teklife evet deme, taşıyabileceğin kadarını seç.'],
+  saturn: ['Yönün <b>kalıcı olanı kurmak</b>: az ama her gün ilerle, sözünü yazıya bağla.', 'Yönün <b>sabırla sağlamlaştırmak</b>: kestirme arama, önce eksiğini kapat.'],
+  uranus: ['Yönün <b>yenilenmek</b>: eski yöntemde ısrar etme, denemediğin yolu dene.', 'Yönün <b>esnek kalmak</b>: tek plana bağlanma, ikinci yolunu hazır tut.'],
+  neptune: ['Yönün <b>sezgini izlemek</b>: içine doğanı küçük bir adımla dene.', 'Yönün <b>sisi dağıtmak</b>: belgesini görmediğin söze göre karar verme.'],
+  pluto: ['Yönün <b>kökten değiştirmek</b>: süresi dolanı bırak, gücünü tek hedefe topla.', 'Yönün <b>güç yarışından çıkmak</b>: denetleyemediğini bırak, kendi payını düzelt.'],
+};
+export const ANAHTAR = { sun: ['görünür olmak', 'sadelik'], moon: ['yakınlık', 'sükûnet'], mercury: ['açık konuşmak', 'yazılı teyit'], venus: ['uzlaşma', 'ölçü'], mars: ['girişim', 'yavaşlamak'], jupiter: ['istemek', 'sınır koymak'], saturn: ['süreklilik', 'sabır'], uranus: ['yenilik', 'esneklik'], neptune: ['sezgi', 'belge istemek'], pluto: ['köklü değişim', 'bırakmak'] };
+export const ADIM = {
+  para: ['alacağını iste ve ücretini konuş', 'büyük harcamayı ve yeni borcu beklet', 'gelir gider listeni çıkar, küçük bir yedek ayır'], is: ['önerini sun ve işini görünür kıl', 'iş sınırını yazılı çiz, yeni görev üstlenme', 'yaptıklarını ve hedefini tek sayfada topla'],
+  mulk: ['yer gör, teklifini ver ve pazarlığı bitir', 'imza atma; belge ve borç araştırmasını tamamla', 'bütçeni netleştir, seçeneklerini üçe indir'], belge: ['başvurunu yap ve masaya otur', 'eksik belgeyi tamamla, maddeleri bir bilene okut', 'süreleri takvime yaz, dosyanı düzenle'],
+  iliski: ['duygunu söyle ve birlikte bir plan yap', 'suçlamadan konuş, büyük kararı beklet', 'birlikte geçirilecek düzenli bir zaman belirle'], egitim: ['başvurunu yap ve en ağır konuyu bitir', 'yeni konu açma, tekrar yap', 'eksik listeni çıkar ve her gün aynı saatte çalış'],
+  uretim: ['başlat, büyüt ve emeğini göster', 'yeni iş açma; var olanı onar ve düzelt', 'malzemeni ve planını hazırla'], aile: ['aileyi bir araya getir ve ortak kararı al', 'işi bölüş, eski konuyu açma', 'evde düzenli bir ortak zaman belirle'],
+  sosyal: ['ara, buluş ve birlikte bir iş başlat', 'dinle ama araya mesafe koymaktan çekinme', 'takvimini hafiflet, sana iyi gelen kişileri seç'], saglik: ['yeni bir alışkanlık başlat ve hareketi kademeli artır', 'tempoyu düşür ve uykunu öne al', 'uyku, su ve hareket düzenini sabit tut'],
+  ust: ['yöneticinle baş başa görüş ve beklentini söyle', 'yöneticine konuyu kalabalıkta değil, yazılı ve kısa anlat', 'konuşmak istediğin üç maddeyi hazırla'], isekip: ['ortak bir iş öner ve yardımı açıkça iste', 'görev dağılımını yazıya dök, dedikoduya girme', 'kimin neyi yaptığını birlikte netleştir'],
+  terfi: ['görüşme iste ve talebini rakamla, unvanla söyle', 'talebini ertele, önce sonuçlarını belgele', 'yaptığın işi ve sonucunu tek sayfada topla'], odul: ['işini anlat, başvurunu yap ve görünür ol', 'övgü bekleme, sonucunu belgele', 'yaptığın işi fotoğraf ve rakamla kayda geçir'],
+  ayril: ['kalmak için neyin değişmesi gerektiğini açıkça söyle', 'son kararı verme; önce şartları konuş', 'neyin yürümediğini ve neyi istediğini yaz'],
+};
+/* insan ilişkilerini ilgilendiren konularda gezegenin yönü */
+export const YONU_I = {
+  sun: ['Yönün <b>içten olmak</b>: ne hissettiğini kendi ağzından söyle.', 'Yönün <b>gururu geri çekmek</b>: haklı çıkmaktan çok anlaşmaya bak.'], moon: YONU.moon,
+  mercury: ['Yönün <b>konuşmak</b>: ertelenen sözü söyle, cevabını sonuna kadar dinle.', 'Yönün <b>yanlış anlamayı gidermek</b>: varsayma, sor ve duyduğunu tekrar et.'],
+  venus: ['Yönün <b>gönül almak</b>: takdirini söyle, küçük bir jestle başla.', 'Yönün <b>alınganlığı bırakmak</b>: kırıldıysan bekletmeden, sakince söyle.'],
+  mars: ['Yönün <b>ilk adımı atmak</b>: karşı taraftan bekleme, sen ara.', 'Yönün <b>sesi alçaltmak</b>: öfkeliyken cevap verme, bir saat bekle.'],
+  jupiter: ['Yönün <b>cömert olmak</b>: birlikte yeni bir plan yap, kapıyı geniş aç.', 'Yönün <b>beklentiyi küçültmek</b>: tutamayacağın sözü verme, abartıyı bırak.'],
+  saturn: ['Yönün <b>güven kurmak</b>: verdiğin sözü küçük tut ve her defasında yerine getir.', 'Yönün <b>sabırla onarmak</b>: soğukluğu kopuş sanma, sorumluluğu adil paylaş.'],
+  uranus: ['Yönün <b>tazelenmek</b>: alışılmışın dışında bir şeyi birlikte dene.', 'Yönün <b>alan tanımak</b>: ani çıkış yapma, değişen planı önceden haber ver.'],
+  neptune: ['Yönün <b>şefkat göstermek</b>: söylenmeyeni sez ama tahminini sorarak doğrula.', 'Yönün <b>açık konuşmak</b>: hayal kurma, ne beklediğini tek cümleyle söyle.'],
+  pluto: ['Yönün <b>derine inmek</b>: hep kaçınılan konuyu sakin bir zamanda aç.', 'Yönün <b>denetlemeyi bırakmak</b>: karşındakini değiştirmeye değil, kendi payına bak.'],
+};
+export const INSAN = new Set(['iliski', 'aile', 'sosyal', 'es', 'ust', 'isekip', 'arkadas', 'ask', 'cocuk', 'ayril']);
+Object.assign(ADIM, {
+  yol: ['biletini al ve yola çık', 'belge, saat ve bağlantıları iki kez denetle, araya boş gün koy', 'rotanı, bütçeni ve belgelerini hazırla'],
+  uzak: ['başvurunu yap, yolculuğunu ve resmî işini planla', 'belgeleri ve süreleri iki kez denetle', 'eksik belgelerini tamamla'],
+  isayril: ['yaptığın işin sonucunu yöneticine göster ve yerini konuş', 'aceleyle istifa etme, önce şartları konuş', 'özgeçmişini güncelle, ikinci bir seçenek hazırla'],
+});
+ADIM.ayril[1] = 'kararı aceleye getirme, güvendiğin biriyle konuş'; ADIM.mulk[1] = 'imza atma, belge ve borç araştırmasını tamamla'; ADIM.uretim[1] = 'yeni iş açma, var olanı onar ve düzelt';
