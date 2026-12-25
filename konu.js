@@ -76,13 +76,13 @@ export function soruCoz(metin) {
 }
 /* gezegen x sağlık cümleleri: [destek, emek]. Tempo ve düzenle sınırlıdır, hastalık bildirmez */
 export const SAGLIK = {
-  sun: ['Canlılık artar; açık havada hareket iyi gelebilir.', 'Günü fazla doldurmamak, enerjini tek işe toplamak yardımcı olur.'],
-  mercury: ['Alışkanlıklarını yazıp düzenlemek kolaylaşır.', 'Zihin yorulabilir; ekrana ve habere ara vermek rahatlatır.'],
-  venus: ['Bakım, dinlenme ve keyifli öğünler için rahat bir zaman.', 'Keyif uğruna ölçü kaçabilir; küçük dengeler yeter.'],
-  mars: ['Harekete geçmek kolaylaşır; düzenli yürüyüş ya da spora başlamak için uygun.', 'Acele ve yorgunluk artabilir; ağır işe ısınarak başlamak, araçta ve aletlerde dikkatli olmak iyi olur.'],
-  jupiter: ['İyimserlik ve toparlanma isteği artar; yeni bir alışkanlığı genişletmek kolaylaşır.', 'Ölçüyü kaçırma eğilimi olabilir; yeme, içme ve iş yükünde sınır koymak dengeler.'],
-  saturn: ['Düzen tutmak kolaylaşır; uyku saati ve kontrolleri takvime bağlamak için iyi zaman.', 'Yük ağırlaşabilir; dinlenmeyi ertelememek ve yardım istemek önemli.'],
-  uranus: ['Farklı bir hareket ya da rutin denemek kolaylaşır.', 'Düzen sık bozulabilir; uyku saatini sabit tutmak dengeler.'],
-  neptune: ['Dinlenmek, müzik ve sakin zaman iyi gelebilir.', 'Enerji dalgalanabilir; uykuya öncelik vermek, belirsiz bir şikâyeti hekime sormak yerinde olur.'],
-  pluto: ['Eski bir alışkanlığı kökten değiştirmek için güçlü bir istek doğar.', 'Kendini fazla yormamak, değişimi küçük adımlara bölmek dengeler.'],
+  sun: ['Canlılığın yükselir; güneşe çık, yürü, bedenine güven.', 'Enerjini tek işe topla; günü tıka basa doldurursan akşamına tükenirsin.'],
+  mercury: ['Düzenini yazıya dök: ne yediğini, ne kadar uyuduğunu, ne zaman yürüdüğünü görmek alışkanlığı değiştirir.', 'Zihin susmaz, uyku bölünür; ekranı erken kapat, haberi azalt.'],
+  venus: ['Bakım, dinlenme ve iyi bir sofra bu günlerde ilaç gibi gelir; kendine zaman ayır.', 'Keyif ölçüyü aşar; tatlıyı ve geç saatleri sınırla.'],
+  mars: ['Kasların çalışmak istiyor: düzenli yürüyüşe ya da spora başlamak için en iyi itki budur.', 'Acele bedeni yorar; ısınmadan ağır işe girişme, direksiyonda ve aletle çalışırken yavaşla.'],
+  jupiter: ['Toparlanma gücün artar; iyi giden bir alışkanlığı büyütmenin zamanı.', 'Fazlası zarar: yemede, içmede ve iş yükünde sınırı sen koy.'],
+  saturn: ['Düzen tutar: uyku saatini sabitle, kontrol randevunu al, küçük ama her gün yapılan egzersize başla.', 'Beden borcunu ister: ertelediğin dinlenmeyi şimdi ver, yükü tek başına taşıma.'],
+  uranus: ['Rutinini değiştir: yeni bir hareket, yeni bir saat, yeni bir yöntem bedeni uyandırır.', 'Düzen bozulur, sinirler gerilir; yatış saatini sabit tutarsan dalgayı atlatırsın.'],
+  neptune: ['Su, müzik, sessizlik ve uyku seni onarır; dinlenmeyi tembellik sayma.', 'Enerjin sebepsiz düşebilir; uykuyu öne al, geçmeyen belirsiz bir şikâyeti hekime göster.'],
+  pluto: ['Bırakmak istediğin alışkanlığı kökünden bırakabilirsin; irade senden yana.', 'Kendini son damlaya kadar zorlama; değişimi küçük parçalara böl.'],
 };
