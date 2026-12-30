@@ -73,9 +73,9 @@ function sira(h) { // bir başlığın altındaki okunacak parçalar
 const okunur = h => bolum(h).length && !bolum(h).some(e => e.matches('.yog,.sur')) && metin(bolum(h)).length > 12;
 export function susle(kap, goster) {
   if (!goster) return; const dug = (e, a) => { const b = document.createElement('button'); b.className = 'ses'; b.dataset.ses = ''; b.setAttribute('aria-label', a + ' bölümünü sesli oku'); b.innerHTML = HOP; e.append(b); };
-  kap.querySelectorAll('h2').forEach(h => { if (okunur(h)) dug(h, ad(h)); }); kap.querySelectorAll('.art > h3').forEach(h => dug(h, ad(h)));
+  kap.querySelectorAll('h2').forEach(h => { if (okunur(h)) dug(h, ad(h)); }); kap.querySelectorAll('.art > h3, #ajT > h3:first-child').forEach(h => dug(h, ad(h)));
 }
 export function dugmeden(b, kap) {
-  if (b.dataset.ses === 'hepsi') return oku([...[...kap.querySelectorAll('.kon')].map(e => ({ el: e, ad: ad(e), metin: metin(e) })), ...[...kap.querySelectorAll('h2')].filter(okunur).flatMap(sira)]);
+  if (b.dataset.ses === 'hepsi') return oku([...[...kap.querySelectorAll('.kon')].filter(e => e.querySelector('h3')).map(e => ({ el: e, ad: ad(e), metin: metin(e) })), ...[...kap.querySelectorAll('h2')].filter(okunur).flatMap(sira)]);
   const h = b.parentElement; if (h.tagName === 'H2') return oku(sira(h)); const e = h.closest('.art'); oku([{ el: e, ad: ad(e), metin: metin(e) }]);
 }
