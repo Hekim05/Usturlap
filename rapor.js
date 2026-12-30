@@ -1,5 +1,6 @@
 // Dönem raporu: seçilen tarih aralığındaki transitleri bulur, önem sırasına koyar ve geleneksel okumayla yorumlar
 import * as S from './astro.js';
+import { kapida, yonu } from './cift.js';
 const A = globalThis.Astronomy, DAY = 864e5;
 /* Her gezegen için üç okuma: k kavuşum, y akışkan (altmışlık, üçgen), z zorlayan (kare, karşıt). [anlam, fırsat, dikkat] */
 export const OKU = {
@@ -41,7 +42,7 @@ export function rapor(ch, a, b, ek = {}) {
       const k = kesin.filter(x => x.p.id === id && x.n.id === h.id && x.asp === asp); if (!pen.length && !k.length) continue;
       if (!pen.length) pen.push({ a: k[0].t, b: k.at(-1).t });
       const yakin = k.length ? 1 : Math.max(.25, .8 - en * .6);
-      P.push({ p, h, asp, tur: tur(asp), pen, k, en, enT, w: HIZ[id] * (HEDEF[h.id] || 1) * ACW[S.ASPECTS.indexOf(asp)] * yakin * (id === h.id && asp.a % 90 === 0 && !hizli ? 1.5 : 1) });
+      P.push({ p, h, asp, tur: kapida(id, h.id, asp) ? 'k' : tur(asp), pen, k, en, enT, w: HIZ[id] * (HEDEF[h.id] || 1) * ACW[S.ASPECTS.indexOf(asp)] * yakin * (id === h.id && asp.a % 90 === 0 && !hizli ? 1.5 : 1) });
     }
   }
   P.sort((x, y) => y.w - x.w);

@@ -1,5 +1,6 @@
 // Sinastri: iki doğum haritası arasındaki açılar. Romantik varsayım yapmaz; eş, çocuk, kardeş, arkadaş ya da iş ortağı için aynı dil kullanılır.
 import * as S from './astro.js';
+import { kapida } from './cift.js';
 import { REF } from './sinref.js';
 const DIS = ['jupiter', 'saturn', 'uranus', 'neptune', 'pluto'], NOKTA = ['ac', 'mc', 'node', 'chiron'];
 const AG = { sun: 3, moon: 3, venus: 2.6, mars: 2.5, mercury: 2.6, ac: 2.6, mc: 1.5, jupiter: 1.8, saturn: 2.2, uranus: 1.3, neptune: 1.3, pluto: 1.5, node: 1.2, chiron: 1 };
@@ -35,7 +36,7 @@ export function acilar(A, B) {
     const isik = ['sun', 'moon'].includes(a.id) || ['sun', 'moon'].includes(b.id), nok = NOKTA.includes(a.id) || NOKTA.includes(b.id), d = Math.abs(S.wrap(a.lon - b.lon));
     for (const asp of S.ASPECTS) {
       const orb = (nok ? 3 : isik ? 6 : 4) * (asp.a === 60 ? .7 : 1), o = Math.abs(d - asp.a); if (o > orb) continue;
-      const y = asp.a === 0 ? (Math.min(KAV[a.id], KAV[b.id]) + (KAV[a.id] + KAV[b.id]) / 2) / 2 : asp.k === 'y' ? 1 : 0;
+      const kap = x => x === 'ac' || x === 'mc', dsc = asp.a === 180 && ((kap(b.id) && kapida(a.id, b.id, asp)) || (kap(a.id) && kapida(b.id, a.id, asp))), y = dsc ? .85 : asp.a === 0 ? (Math.min(KAV[a.id], KAV[b.id]) + (KAV[a.id] + KAV[b.id]) / 2) / 2 : asp.k === 'y' ? 1 : 0;
       r.push({ a, b, asp, orb: o, y, w: Math.sqrt(AG[a.id] * AG[b.id]) * (asp.a === 0 ? 1.25 : asp.a === 60 ? .65 : asp.a === 120 ? .9 : 1) * (1 - o / orb * .75) });
     }
   }

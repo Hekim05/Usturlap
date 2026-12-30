@@ -1,5 +1,6 @@
 // Yaşam alanları: para, iş, ilişkiler, aile. Transitlerin destek ve emek payını ayrı ayrı ölçer; tek bir "iyi/kötü" puanı vermez.
 import * as S from './astro.js';
+import { yonu, pay } from './cift.js';
 const DAY = 864e5, YIL = 365.25 * DAY;
 /* ev: hangi doğum evleri, gez: hangi noktalar konunun göstergesi (geleneksel eşleştirme), ana: yöneticisine bakılan ev */
 export const ALAN = [
@@ -25,7 +26,7 @@ export function alanlar(ch, L = ALAN) { // L: dört ana alan ya da yazılan konu
   function ham(t, k, not) { // not: her katkıyı bildirir, tepe noktasının nedenini bulmak için
     const r = L.map(() => [0, 0]);
     for (const id of KUME[k]) { const l = S.lon(id, t), ev = S.houseOf(l, ch.cusps);
-      T.forEach((p, j) => { const d = Math.abs(S.wrap(l - p.lon)); for (let q = 0; q < 5; q++) { const o = Math.abs(d - S.ASPECTS[q].a); if (o >= ORB) continue; const w = HIZ[id] * ACW[q] * (1 - o / ORB), u = q === 0 ? KAV[id] : S.ASPECTS[q].k === 'y' ? 1 : 0; L.forEach((a, i) => { const v = w * ilgi[j][i] * (a.ana === ev ? 1.25 : 1); r[i][0] += v * u; r[i][1] += v * (1 - u); if (not && v) not(i, id, p, S.ASPECTS[q], v * u, v * (1 - u)); }); } }); }
+      T.forEach((p, j) => { const d = Math.abs(S.wrap(l - p.lon)); for (let q = 0; q < 5; q++) { const o = Math.abs(d - S.ASPECTS[q].a); if (o >= ORB) continue; const w = HIZ[id] * ACW[q] * (1 - o / ORB), u = pay(id, S.ASPECTS[q], p.id, KAV[id]); L.forEach((a, i) => { const v = w * ilgi[j][i] * (a.ana === ev ? 1.25 : 1); r[i][0] += v * u; r[i][1] += v * (1 - u); if (not && v) not(i, id, p, S.ASPECTS[q], v * u, v * (1 - u)); }); } }); }
     return r;
   }
   const olc = {}; /* 100: bu haritanın 84 yıllık seyrinde en yoğun %5'lik düzey */
@@ -45,7 +46,7 @@ export function alanlar(ch, L = ALAN) { // L: dört ana alan ya da yazılan konu
     },
     /* t anında i alanını en çok besleyen transitler; y: 0 destek, 1 emek */
     neden(t, gun, i, y, n = 2) { const l = []; ham(t, kume(gun), (j, id, p, asp, d, z) => { if (j === i && [d, z][y] > .5) l.push({ v: [d, z][y], id, ad: `${S.BODIES.find(b => b.id === id).ad} ${asp.ad} ${p.ad}` }); }); return l.sort((a, b) => b.v - a.v).slice(0, n); },
-    yon: (id, asp) => asp.a === 0 ? (KAV[id] >= .5 ? 0 : 1) : asp.k === 'y' ? 0 : 1,
+    yon: yonu,
     /* a..b arasında n noktalı seri */
     seri(a, b, n = 60) { const k = kume((b - a) / DAY), t = [...Array(n + 1)].map((_, i) => a + (b - a) * i / n), v = t.map(x => an(x, k)); const kes = x => Math.min(100, x); return L.map((_, i) => { const D = v.map(x => x[i][0]), Z = v.map(x => x[i][1]), d = D.map(kes), z = Z.map(kes), o = x => Math.round(x.reduce((p, q) => p + q, 0) / x.length), e = x => t[x.indexOf(Math.max(...x))]; return { t, d, z, od: o(d), oz: o(z), td: e(D), tz: e(Z), md: Math.round(Math.max(...d)), mz: Math.round(Math.max(...z)) }; }); },
   };
@@ -64,14 +65,14 @@ export function dilim(t, gun) {
 }
 
 /* Niyet şiddeti: [a, b] aralığını ömür boyunca aynı uzunluktaki dönemlerle karşılaştırır, 0-100 yüzdelik döner.
-   il(p): doğum noktasının soruyla ilgisi, agir(id): gezegenin niyetteki ağırlığı, uy(id, asp): açı türü niyete uyuyor mu */
+   il(p, geçen): doğum noktasının soruyla ilgisi, agir(id): gezegenin niyetteki ağırlığı, uy(id, asp): açı türü niyete uyuyor mu */
 const IZ = new Map(); // gezegen konumları ömür boyu bir kez hesaplanır
 function izAl(ch, id, ad) { const c = ch.t + id + ad; let v = IZ.get(c); if (!v) { const n = Math.ceil(86 * YIL / (ad * DAY)); v = new Float64Array(n + 2); let o = S.lon(id, ch.t); v[0] = o; for (let i = 1; i < n + 2; i++) { o += S.wrap(S.lon(id, ch.t + i * ad * DAY) - o); v[i] = o; } if (IZ.size > 40) IZ.clear(); IZ.set(c, v); } return v; }
 export function siddet(ch, a, b, il, agir, uy) {
-  const uzun = (b - a) / DAY > 62, ids = (uzun ? KUME.orta : KUME.kisa).filter(id => agir(id) > 0), T = S.targets(ch).map(p => [p.lon, il(p)]).filter(x => x[1] > 0), ADIM = { sun: 5, mercury: 2, venus: 4, mars: 6 }, son = ch.t + 85 * YIL;
-  const kur = ids.map(id => ({ id, ad: ADIM[id] || 20, w: HIZ[id] * agir(id), A: S.ASPECTS.map((q, i) => [q.a, uy(id, q) ? ACW[i] : 0]).filter(x => x[1]) })).filter(k => k.A.length), dis = a < ch.t || b > son;
+  const uzun = (b - a) / DAY > 62, ids = (uzun ? KUME.orta : KUME.kisa).filter(id => agir(id) > 0), T = S.targets(ch), ADIM = { sun: 5, mercury: 2, venus: 4, mars: 6 }, son = ch.t + 85 * YIL;
+  const kur = ids.map(id => ({ id, ad: ADIM[id] || 20, w: HIZ[id] * agir(id), T: T.map(p => [p.lon, il(p, id), S.ASPECTS.map((q, i) => [q.a, uy(id, q, p.id) ? ACW[i] : 0]).filter(x => x[1])]).filter(x => x[1] > 0 && x[2].length) })).filter(k => k.T.length), dis = a < ch.t || b > son;
   const kon = (k, t) => { if (dis) return S.lon(k.id, t); const v = izAl(ch, k.id, k.ad), x = (t - ch.t) / (k.ad * DAY), i = Math.floor(x); return v[i] + (v[i + 1] - v[i]) * (x - i); };
-  const puan = (p, q, f) => { const n = Math.max(6, Math.min(90, Math.round((q - p) / DAY / (uzun ? 6 : 1)))); let s = 0; for (let i = 0; i < n; i++) { const t = p + (q - p) * (i + .5) / n; for (const k of kur) { const l = f(k, t); for (const [h, g] of T) { const d = Math.abs(S.wrap(l - h)); for (const [ac, w] of k.A) { const o = Math.abs(d - ac); if (o < 2) s += k.w * w * g * (1 - o / 2); } } } } return s / n; };
+  const puan = (p, q, f) => { const n = Math.max(6, Math.min(90, Math.round((q - p) / DAY / (uzun ? 6 : 1)))); let s = 0; for (let i = 0; i < n; i++) { const t = p + (q - p) * (i + .5) / n; for (const k of kur) { const l = f(k, t); for (const [h, g, A] of k.T) { const d = Math.abs(S.wrap(l - h)); for (const [ac, w] of A) { const o = Math.abs(d - ac); if (o < 2) s += k.w * w * g * (1 - o / 2); } } } } return s / n; };
   const sure = Math.min(b - a, 20 * YIL), iz = (k, t) => { const v = izAl(ch, k.id, k.ad), x = (t - ch.t) / (k.ad * DAY), i = Math.floor(x); return v[i] + (v[i + 1] - v[i]) * (x - i); }, M = 160, ben = puan(a, b, kon); let alt = 0;
   for (let i = 0; i < M; i++) { const p = ch.t + (85 * YIL - sure) * (i + .5) / M, v = puan(p, p + sure, iz); if (v < ben) alt++; else if (v === ben) alt += .5; } return Math.round(alt / M * 100);
 }
