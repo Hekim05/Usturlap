@@ -26,21 +26,21 @@ export const yerSozu = p => { const d = yerDurum(p); return d ? yeri(p, d) + '.'
 const yeri = (p, d) => `${p.ad} ${M.DE[burc(p.lon)]} ${TANIM[d]}. Sende karşılığı: ${YERI[p.id][d]}`;
 /* gezegenin gücü: burçtaki yeri, evi ve açıları. Döner: puan ve nedenleri [katkı, cümle] */
 export function guc(ch, id) {
-  const p = ch.pts.find(q => q.id === id), s = burc(p.lon), n = [], ek = (w, t) => n.push([w, t]);
+  const p = ch.pts.find(q => q.id === id), s = burc(p.lon), n = [], ek = (w, t, e) => n.push([w, t, e]);
   const yon = M.YON[id] || [], yuc = M.YUC[id];
-  if (yon.includes(s)) ek(2, yeri(p, 'ev')); else if (yuc === s) ek(1.5, yeri(p, 'yuce'));
-  else if (yon.includes((s + 6) % 12)) ek(-1.5, yeri(p, 'zarar')); else if (yuc !== undefined && (yuc + 6) % 12 === s) ek(-1.5, yeri(p, 'dusus'));
+  if (yon.includes(s)) ek(2, yeri(p, 'ev'), { id, d: 'ev' }); else if (yuc === s) ek(1.5, yeri(p, 'yuce'), { id, d: 'yuce' });
+  else if (yon.includes((s + 6) % 12)) ek(-1.5, yeri(p, 'zarar'), { id, d: 'zarar' }); else if (yuc !== undefined && (yuc + 6) % 12 === s) ek(-1.5, yeri(p, 'dusus'), { id, d: 'dusus' });
   if ([1, 4, 7, 10].includes(p.ev)) ek(.7, `${p.ad} ${p.ev}. evde, yani haritanın dört köşesinden birinde. Köşeler en görünür yerlerdir; bu gezegenin etkisi hayatında açıkça hissedilir`); else if ([3, 6, 9, 12].includes(p.ev)) n.push([-.4, '']);
   for (const x of ch.asp) { if (x.a.id !== id && x.b.id !== id) continue; const o = x.a.id === id ? x.b : x.a; if (!govde(o.id)) continue;
     const iyi = ['jupiter', 'venus'].includes(o.id), agir = ['saturn', 'mars', 'uranus', 'neptune', 'pluto'].includes(o.id), t = x.asp.a === 0 ? (iyi ? 1 : agir ? -.4 : .3) : x.asp.k === 'y' ? (iyi ? 1 : .5) : iyi ? -.25 : agir ? -.9 : -.4;
-    ek(t * (1 - x.orb / 12), `${x.a.ad} ile ${x.b.ad} arasında ${x.asp.ad} var (${ACIK[x.asp.a]}): ${soz(x)}`); }
+    ek(t * (1 - x.orb / 12), `${x.a.ad} ile ${x.b.ad} arasında ${x.asp.ad} var (${ACIK[x.asp.a]}): ${soz(x)}`, { id, o: o.id, asp: x, kotu: t < 0 }); }
   return { p, puan: n.reduce((t, x) => t + x[0], 0), n };
 }
 /* konunun doğum haritasındaki vaadi. duzey: 2 güçlü, 1 iki yönlü, 0 emekle */
 const DOGA = { venus: 1, jupiter: 1.2, sun: .6, moon: .3, mercury: .2, mars: -.6, saturn: -.6, uranus: -.4, neptune: -.5, pluto: -.5 }, ESIK = [-.37, 1.06] /* 500 rastgele haritada üçte birlik sınırlar */;
 export function vaat(ch, k) {
   const yid = Y12[burc(ch.cusps[k.ana - 1])], y = guc(ch, yid), kar = Y12[k.ana - 1], c = kar !== yid && guc(ch, kar); // evin doğal yöneticisi: aynı ev her soruda aynı sözü verir
-  const ic = ch.pts.filter(p => p.ev === k.ana && govde(p.id)), n = [...y.n, ...(c ? c.n.map(([w, t]) => [w * .5, t]) : []), ...ic.map(p => [DOGA[p.id], `${p.ad} bu evin içinde: ${kucuk(M.KISA[p.id])} konuya doğrudan karışır`])];
+  const ic = ch.pts.filter(p => p.ev === k.ana && govde(p.id)), n = [...y.n, ...(c ? c.n.map(([w, t, e]) => [w * .5, t, e]) : []), ...ic.map(p => [DOGA[p.id], `${p.ad} bu evin içinde: ${kucuk(M.KISA[p.id])} konuya doğrudan karışır`])];
   const puan = n.reduce((t, x) => t + x[0], 0), en = f => n.filter(x => x[1] && f(x[0])).sort((a, b) => Math.abs(b[0]) - Math.abs(a[0]))[0];
   return { yon: y.p, puan, duzey: puan >= ESIK[1] ? 2 : puan <= ESIK[0] ? 0 : 1, arti: en(w => w > .3), eksi: en(w => w < -.3), ic };
 }

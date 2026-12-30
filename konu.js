@@ -79,7 +79,8 @@ export function soruCoz(metin) {
   for (const k of KONULAR) { const m = s.match(k.re); if (!m || (k.id === 'ev' && l.some(x => ['evsat', 'tasinma'].includes(x.id))) || (['evlilik', 'ask'].includes(k.id) && l.some(x => x.id === 'es')) || (['ishayat', 'iletisim'].includes(k.id) && l.length) || (k.id === 'arkadas' && l.some(x => x.id === 'isekip')) || (k.id === 'imza' && l.length && !/imza|sozlesme/.test(s))) continue; if (l[0] && ['guven', 'cocuk'].includes(l[0].id)) continue; l.push(k); }
   if (sik && !l.includes(sag)) l.unshift(sag); const t = l.find(x => x.id === 'tasinma'); let r = t && !/(tapu|satin|\bal(mak|im|ma|ir|sam)?\b)/.test(s) ? l.filter(x => x.id !== 'ev') : l;
   let niyet = r[0]?.id === 'guven' ? 'sorun' : r[0]?.id === 'cocuk' && !niyet0 ? 'iyi' : niyet0; const mk = niyet === 'odul' || niyet === 'terfi'; if (mk && r.length > 1) r = r.filter(x => x.id !== 'terfi'); if (mk && r[0] && !['ishayat', 'is', 'terfi', 'kurmak', 'ust', 'isekip'].includes(r[0].id) && !/(odul|derece|birinci|plaket)/.test(s)) niyet = 'iyi'; if (mk && niyet !== 'iyi' && r.length === 1 && r[0].id === 'ishayat') r = [KONULAR.find(k => k.id === 'terfi')];
-  return { niyet, l: r.slice(0, niyet ? 1 : 2), genel: !r.length, bilinen: !!niyet0 || /(neye|nelere|\bne(ler)? |hangi|genel|dikkat|destek|nasil gec)/.test(s), sik, donem, odak };
+  if (r[0]?.id === 'para' && !niyet && /(giris|yuksek|buyuk|toplu|\bcok\b|\bbol|zengin|servet|ikramiye|gelir mi|gelecek mi|kazan(ir|acak)|artar|artis|artacak)/.test(s)) niyet = 'iyi';
+  return { niyet, tam: !r.length && /(\bgenel|\btum|\bbutun|hepsi|her ?sey|her konu)/.test(s), l: r.slice(0, niyet ? 1 : 2), genel: !r.length, bilinen: !!niyet0 || /(neye|nelere|\bne(ler)? |hangi|genel|dikkat|destek|nasil gec)/.test(s), sik, donem, odak };
 }
 /* gezegen x sağlık cümleleri: [destek, emek]. Tempo ve düzenle sınırlıdır, hastalık bildirmez */
 export const SAGLIK = {

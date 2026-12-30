@@ -33,7 +33,7 @@ const MOD = {
   soru: `GÖREV: Kişinin sorusunu yanıtla. 450–700 sözcük.
 İlk başlık sorunun cevabı olsun: tek cümlelik net hüküm (evet, hayır, şu şartla). Altında hükmün asıl nedeni.
 Sonra: haritanın bu konudaki doğuştan hâli (nerede güçlü, nerede kendi ayağına basıyor). Dönemin öyküsü, tarih sırasıyla ve sahnelerle. Kimin aracılığıyla, hangi olayla belli olacağı. Son başlık "Ne yapmalısın": iki ya da üç cümle, tarihli ve yarın yapılabilecek kadar somut.
-Yalnızca sorulan konuda kal.`,
+Yalnızca sorulan konuda kal: her geçişi sorulan konunun diline çevir (soru paraysa Ay "düzenli gelir", Venüs "ücret ve satış" demektir); konuya bağlayamadığın geçişi hiç anma. Soruda bir ölçü varsa (yüksek, çabuk, kalıcı gibi) hükümde tam ona cevap ver. Soru "genel" ise bütün alanlara bak.`,
   donem: `GÖREV: Seçilen dönemi yorumla. 700–1000 sözcük.
 Dönemin tek cümlelik özüyle başla. Sonra öyküyü zaman sırasıyla anlat: hangi haftalarda ne sıkışır, ne açılır, dönüm günü hangisi. İş, para, ilişki ve aile için ayrı başlık aç ama yalnızca haritada gerçekten işareti olanları derinleştir; sessiz olanı bir cümleyle geç. Son başlık "Ne yapmalısın": üç tarihli, somut adım.`,
   dogum: `GÖREV: Doğum haritasını oku. 900–1200 sözcük.
