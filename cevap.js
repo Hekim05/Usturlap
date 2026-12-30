@@ -12,6 +12,17 @@ export const GIRIS = {
 };
 /* gezegen x konu ailesi. para, is, iliski, aile kısa cümleleri ayrinti.js içinden gelir; buradakiler yenidir */
 export const AILE = {
+  ic: {
+    sun: ['Kendinle barışman kolaylaşır; neyin sana ait olduğunu görürsün.', 'Herkese yetişme isteği içini boşaltır; önce kendi sesini duy.'],
+    mercury: ['Yazmak ve anlatmak içini açar; dağınık düşünce sözcüğe dökülünce durulur.', 'Zihin susmaz, aynı konu döner durur; kâğıda yaz ve o gün için kapat.'],
+    venus: ['Güzel olan iyileştirir: müzik, sofra, dostluk ve küçük bir özen huzur getirir.', 'Huzuru başkasının onayında ararsan elinde kalmaz; önce kendine iyi davran.'],
+    mars: ['Hareket ruhu da açar; yürüyüş, toprak ve el işi içindeki sıkıntıyı boşaltır.', 'Biriken öfke huzuru kaçırır; onu kişiye değil, bedenle yapılan bir işe akıt.'],
+    jupiter: ['Umut ve inanç güçlenir; anlam bulduğun bir söz, kitap ya da kişi yolunu açar.', 'Her şeyi bir anda düzeltme isteği yorar; tek bir iyi alışkanlık yeter.'],
+    saturn: ['Sessizlik ve düzen sana iyi gelir; kalıcı huzur bu dönemde küçük ritüellerle kurulur.', 'Yalnızlık ve ağırlık duygusu basabilir; yükü içinde taşıma, bir yakınına anlat.'],
+    uranus: ['İçinde bir kapı açılır; eski bir alışkanlığı bırakmak beklenmedik bir hafiflik getirir.', 'Huzursuzluk seni oradan oraya atar; karar değil, nefes al.'],
+    neptune: ['Sezgi, dua, rüya ve sanat derinleşir; iç dünyanın en zengin olduğu zamanlardandır.', 'Kaçış isteği artar, gerçek bulanıklaşır; ayağını yere bastıran bir işe tutun.'],
+    pluto: ['Eskiden kalan bir ağırlığı bırakmak için güçlü bir dönem; affetmek seni özgürleştirir.', 'Kapanmamış bir konu yeniden yüzeye çıkar; bastırmak yerine adını koy.'],
+  },
   mulk: {
     sun: ['Aradığın yerin tarifini net yap ve bunu herkese söyle; doğru haber tanıdıktan gelir.', 'Gösterişe değil ihtiyaca bak; başkasına güzel görünen yer sana uymayabilir.'],
     mercury: ['İlan taramak, emlakçıyla konuşmak, fiyat karşılaştırmak için verimli günler.', 'Tapu, metrekare, aidat ve teslim tarihini yazılı iste; sözle söyleneni sayma.'],
@@ -68,10 +79,11 @@ export const AILE = {
     pluto: ['Dürüst bir konuşma bağı kökten güçlendirir.', 'Seni yöneten ya da kıskanan biri görünür olabilir; sınırını net çiz.'],
   },
 };
-export const HANGI = { guven: 'iliski', cocuk: 'aile', evsat: 'mulk', ev: 'mulk', tasinma: 'mulk', arac: 'mulk', borc: 'para', para: 'para', kurmak: 'is', is: 'is', terfi: 'is', ishayat: 'is', ust: 'is', isekip: 'is', imza: 'belge', hukuk: 'belge', miras: 'belge', evlilik: 'iliski', ask: 'iliski', es: 'iliski', egitim: 'egitim', yol: 'egitim', proje: 'uretim', hobi: 'uretim', bahce: 'uretim', aile: 'aile', iletisim: 'sosyal', arkadas: 'sosyal', saglik: 'saglik' };
+export const HANGI = { ic: 'ic', guven: 'iliski', cocuk: 'aile', evsat: 'mulk', ev: 'mulk', tasinma: 'mulk', arac: 'mulk', borc: 'para', para: 'para', kurmak: 'is', is: 'is', terfi: 'is', ishayat: 'is', ust: 'is', isekip: 'is', imza: 'belge', hukuk: 'belge', miras: 'belge', evlilik: 'iliski', ask: 'iliski', es: 'iliski', egitim: 'egitim', yol: 'egitim', proje: 'uretim', hobi: 'uretim', bahce: 'uretim', aile: 'aile', iletisim: 'sosyal', arkadas: 'sosyal', saglik: 'saglik' };
 export const EVAILE = ['saglik', 'para', 'sosyal', 'aile', 'uretim', 'saglik', 'iliski', 'belge', 'egitim', 'is', 'sosyal', 'saglik'];
 /* ne zaman ne yapılır: [destek aralığında, dikkat aralığında, arada] */
 export const PLAN = {
+  ic: ['içini dök, sana iyi gelen kişiyle ve yerle buluş', 'kalabalığı ve haberi azalt, büyük karar verme', 'her gün kendine ayrılmış kısa bir sessizlik koy'],
   mulk: ['yer gör, teklifini ver, pazarlığı bitir', 'araştır ve belge topla; kapora ve imza için acele etme', 'bütçeni netleştir, seçeneklerini üçe indir'], para: ['alacağını iste, ücretini konuş, teklif ver', 'büyük harcamayı ve borcu beklet, giderini kıs', 'gelir ve gider listesini güncelle, küçük bir yedek ayır'],
   is: ['başvur, görüş, işini görünür kıl', 'sınır koy, işleri sıraya diz, tartışmaya girme', 'özgeçmişini, sonuç listeni ve hedefini hazırla'], belge: ['başvurunu yap, masaya otur, imzala', 'eksik belgeyi tamamla, maddeleri bir bilene okut', 'süreleri takvime yaz, dosyanı düzenle'],
   iliski: ['duygunu söyle, birlikte plan yap, barış', 'suçlamadan konuş, büyük kararı beklet', 'birlikte düzenli zaman ayır, küçük jestleri ihmal etme'], egitim: ['ağır konuları bitir, başvuru ve bilet işini hallet', 'tekrar yap, belgeyi ve saati iki kez denetle', 'günlük düzenini koru, eksik listeni kısalt'],

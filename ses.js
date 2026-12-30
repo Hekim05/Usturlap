@@ -76,6 +76,6 @@ export function susle(kap, goster) {
   kap.querySelectorAll('h2').forEach(h => { if (okunur(h)) dug(h, ad(h)); }); kap.querySelectorAll('.art > h3').forEach(h => dug(h, ad(h)));
 }
 export function dugmeden(b, kap) {
-  if (b.dataset.ses === 'hepsi') return oku([...kap.querySelectorAll('h2')].filter(okunur).flatMap(sira));
+  if (b.dataset.ses === 'hepsi') return oku([...[...kap.querySelectorAll('.kon')].map(e => ({ el: e, ad: ad(e), metin: metin(e) })), ...[...kap.querySelectorAll('h2')].filter(okunur).flatMap(sira)]);
   const h = b.parentElement; if (h.tagName === 'H2') return oku(sira(h)); const e = h.closest('.art'); oku([{ el: e, ad: ad(e), metin: metin(e) }]);
 }

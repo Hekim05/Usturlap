@@ -8,7 +8,7 @@ export const NIYET = [
   N('iyi', /(\biyi|guzel|firsat|\bsans|olumlu|hayirli|mujde|surpriz|destek|bereket|sevindir|kazanir|kazanma)/),
   N('zaman', /(ne zaman|hangi (ay|gun|hafta|tarih|donem)|uygun (gun|tarih|zaman))/),
 ];
-export const YERDE = { para: 'para konusunda', is: 'işte', mulk: 'bu alım satım işinde', belge: 'bu resmî işte', iliski: 'ilişkinde', egitim: 'bu yolda', uretim: 'bu uğraşta', aile: 'ailende', sosyal: 'çevrende', saglik: 'bedeninde' };
+export const YERDE = { para: 'para konusunda', is: 'işte', mulk: 'bu alım satım işinde', belge: 'bu resmî işte', iliski: 'ilişkinde', egitim: 'bu yolda', uretim: 'bu uğraşta', aile: 'ailende', sosyal: 'çevrende', saglik: 'bedeninde', ic: 'iç dünyanda' };
 /* hüküm: işaretin gücüne göre [yok, zayıf, orta, güçlü] */
 export const HUKUM = {
   sorun: y => [`Hayır. Baktığım dönemde ${y} sorun gösteren belirgin bir işaret yok.`, `Büyük bir sorun yok; ${y} küçük pürüzler görünüyor, kendiliğinden geçer.`, `Evet, ama altından kalkılır düzeyde. ${y[0].toLocaleUpperCase('tr') + y.slice(1)} gerginlik bütün döneme yayılmıyor, belirli tarihlere toplanıyor.`, `Evet, ${y} gerçek bir gerilim hattı var. Geçici bir can sıkıntısı değil, üzerinde çalışılacak bir konu.`],
@@ -113,3 +113,4 @@ TUR.guven = {
   jupiter: ['Verilen büyük sözler tutulmaz, hoşgörü sınırı aşar.', 'Neyi kabul etmeyeceğini baştan söyle.'], saturn: ['Soğukluk ve mesafe girer; bu çoğu zaman ihanet değil, yorgun düşen bağdır.', 'Mesafenin nedenini konuş, en kötüsünü varsayma.'], uranus: ['Beklenmedik bir yakınlık, ani uzaklaşma ya da özgürlük isteği düzeni sarsar.', 'Alan tanı ama sınırı da açıkça çiz.'], neptune: ['Aldanmanın klasik işaretidir: gerçeği görmek istememek, kandırılmak ya da olmayanı var sanmak. Yön iki taraflıdır.', 'Sezgini de kuşkunu da somut olanla sına.'], pluto: ['Sır, kıskançlık ve denetim yüzeye çıkar; saklanan şey saklı kalmaz.', 'Denetlemeye değil, dürüst bir konuşmaya git.'],
 };
 Object.assign(ADIM, { guven: ['açık konuş ve güveni tazeleyecek ortak bir adım at', 'suçlamadan, gördüğünü ve hissettiğini söyleyerek sor', 'seni rahatsız eden somut üç şeyi kendin için yaz'], cocuk: ['konuyu eşinle konuş ve birlikte karar verin', 'kararı baskıyla değil, hazır oldukça alın', 'bütçeyi, düzeni ve doktor görüşünü birlikte netleştirin'] }); INSAN.add('guven');
+ADIM.ic = ['içini dök ve sana iyi gelen kişiyle buluş', 'kalabalığı azalt, o günlerde büyük karar verme', 'her gün kendine ayrılmış kısa bir sessizlik koy']; INSAN.add('ic');
