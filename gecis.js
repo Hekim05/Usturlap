@@ -1,4 +1,5 @@
 // Yavaş gezegenler ve Mars'ın doğum noktalarına geçişi: çifte özel tam cümleler [destek, dikkat]
+import { KARSI } from './derin.js';
 export const CUMLE = {
   mars: {
     sun: ['Gücün ve cesaretin yerinde; tek başına başlattığın iş hızla yol alır.', 'Sabrın kısalır, haklı çıkmak için gereksiz bir kavgaya girebilirsin; gururuna dokunan söz ateşi yakar.'],
@@ -86,4 +87,4 @@ export const CUMLE = {
   },
 };
 /* aynı çift doğumda da açılıysa, geçiş onu yeniden çalıştırır */
-export const cumle = (id, hid, y) => CUMLE[id]?.[hid]?.[y] || '';
+export const cumle = (id, hid, y, asp) => (asp?.a === 180 && KARSI[hid]?.[id]) || CUMLE[id]?.[hid]?.[y] || '';

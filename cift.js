@@ -46,16 +46,16 @@ export const CIFT = {
 };
 /* köşedeki gezegen: [Yükselen, Alçalan, Tepe noktası, Dip nokta, ne yapmalı] */
 export const KOSEDE = {
-  "sun": ["Fark edilir, işi baştan sahiplenir", "Kimliğini ortaklıkta bulur, kararı başkasına bırakabilir", "Tanınmak ve sorumluluk almak ister", "Köklerini ve özel yaşamını öne koyar", "Işığı üstlen ama kararını kendin ver"],
-  "moon": ["Duyarlı ve koruyucu görünür, çevreyi içine çeker", "İlişkide güven ve bakım arar", "Toplumun ihtiyacını sezer, bakım veren iş yapar", "Yuvaya, köklere ve mahremiyete bağlıdır", "Başkasını doyururken kendi ihtiyacını da söyle"],
-  "mercury": ["Konuşkan, meraklı ve genç bir izlenim bırakır", "Birebir konuşarak düşüncesini bulur", "Bilgisi ve anlatımıyla anılmak ister", "Aile geçmişine ve öğrenmeye ilgi duyar", "Konuş, sonra karşındakini aynı süre dinle"],
-  "venus": ["Uzlaşmacı ve hoş görünür, dış görünüşe özenir", "Birlikteyken kendini daha değerli bulur", "Zevk, sanat ya da diplomasi işe karışır", "Güzel ve huzurlu bir ev ister", "Uyum ararken kendi isteğini saklama"],
-  "mars": ["Atak, rekabetçi ve sabırsız başlar", "İşbirliği için mücadele eder, çabuk girişir", "Yükselme hırsı ve kararlı yön", "Evde hareketli; öfkesini gizleyebilir", "Hızını spora ya da somut işe yönelt"],
-  "jupiter": ["İyimser, geniş ve öğretmeye hevesli görünür", "İlişkide öğrenir, farklı kültürden kişilere çekilir", "Büyük hedef, eğitim ya da rehberlik", "Geniş, konuksever ev ve sessiz özgüven", "Hedefini büyüt, vaadini küçük tut"],
-  "saturn": ["Temkinli, ciddi ve denetimli görünür", "İlişkide sorumluluk ve denetim konusu", "Yavaş ama kalıcı yükselir, saygınlık ister", "Sağlam temel ve ev güvencesi arar", "Kendi istediğin yönde ölçülü bir risk al"],
-  "uranus": ["Farkını saklamaz, uyum için zorlanmaz", "Özgür ve canlı ilişki arar", "Kendi yöntemiyle, yenilikçi ya da bağımsız çalışır", "Köklerini kendisi kurar", "Özgürlük alanını önceden konuş, köprüyü yakma"],
-  "neptune": ["Çevresini yansıtır, kolay etkilenir", "Karşısındakini yüceltir ya da kurtarır", "Yön başta belirsiz; sanat, yardım, deniz", "İdeal yuva özler, geçmişi güzelleştirir", "Kararından önce gerçeği yazılı ve somut gör"],
-  "pluto": ["Kendini gizler, güçlü ve denetimli görünür", "Güç dengesi ilişkide sınanır", "Kararlılıkla zirveye yürür", "Aile geçmişini arındırma ya da kazıma isteği", "Güvendiğin birine biraz daha açıl"],
+  "sun": ["Fark edilirsin, işi baştan sahiplenirsin", "Kimliğini ortaklıkta bulur, kararı başkasına bırakabilir", "Tanınmak ve sorumluluk almak istersin", "Köklerini ve özel yaşamını öne koyar", "Işığı üstlen ama kararını kendin ver"],
+  "moon": ["Duyarlı ve koruyucu görünürsün, çevreni içine çekersin", "İlişkide güven ve bakım arar", "Toplumun ihtiyacını sezer, bakım veren işte iyi olursun", "Yuvaya, köklere ve mahremiyete bağlıdır", "Başkasını doyururken kendi ihtiyacını da söyle"],
+  "mercury": ["Konuşkan, meraklı ve genç bir izlenim bırakırsın", "Birebir konuşarak düşüncesini bulur", "Bilgin ve anlatımınla anılmak istersin", "Aile geçmişine ve öğrenmeye ilgi duyar", "Konuş, sonra karşındakini aynı süre dinle"],
+  "venus": ["Uzlaşmacı ve hoş görünür, dış görünüşüne özenirsin", "Birlikteyken kendini daha değerli bulur", "Zevk, sanat ya da diplomasi işe karışır", "Güzel ve huzurlu bir ev ister", "Uyum ararken kendi isteğini saklama"],
+  "mars": ["Atak, rekabetçi ve sabırsız başlarsın", "İşbirliği için mücadele eder, çabuk girişir", "Mesleğinde hırslı ve kararlısın", "Evde hareketli; öfkesini gizleyebilir", "Hızını spora ya da somut işe yönelt"],
+  "jupiter": ["İyimser, geniş ve öğretmeye hevesli görünürsün", "İlişkide öğrenir, farklı kültürden kişilere çekilir", "Büyük hedef koyar, eğitim ya da rehberlikle yükselirsin", "Geniş, konuksever ev ve sessiz özgüven", "Hedefini büyüt, vaadini küçük tut"],
+  "saturn": ["Temkinli, ciddi ve denetimli görünürsün", "İlişkide sorumluluk ve denetim konusu", "Yavaş ama kalıcı yükselir, saygınlık istersin", "Sağlam temel ve ev güvencesi arar", "Kendi istediğin yönde ölçülü bir risk al"],
+  "uranus": ["Farkını saklamaz, uymak için kendini zorlamazsın", "Özgür ve canlı ilişki arar", "Kendi yönteminle, yenilikçi ve bağımsız çalışırsın", "Köklerini kendisi kurar", "Özgürlük alanını önceden konuş, köprüyü yakma"],
+  "neptune": ["Çevreni yansıtır, kolay etkilenirsin", "Karşısındakini yüceltir ya da kurtarır", "Meslek yönün başta belirsizdir; sanat ve insana yardım seni çeker", "İdeal yuva özler, geçmişi güzelleştirir", "Kararından önce gerçeği yazılı ve somut gör"],
+  "pluto": ["Kendini gizler, güçlü ve denetimli görünürsün", "Güç dengesi ilişkide sınanır", "Kararlılıkla zirveye yürürsün", "Aile geçmişini arındırma ya da kazıma isteği", "Güvendiğin birine biraz daha açıl"],
 };
 /* geçen gezegen, doğum noktası: [destek açısının vaadi, dikkat açısının sınavı] */
 export const GECIS = {
