@@ -7,16 +7,33 @@ const burc = l => Math.floor(S.mod(l) / 30), govde = id => S.BODIES.some(b => b.
 export const yonettigi = (ch, id) => ch.cusps.map((c, i) => Y12[burc(c)] === id ? i + 1 : 0).filter(Boolean);
 export const dogumAcisi = (ch, a, b) => ch.asp.find(x => (x.a.id === a && x.b.id === b) || (x.a.id === b && x.b.id === a));
 const soz = x => { const c = cift(x.a.id, x.b.id); return c ? kucuk(x.asp.a === 0 ? c[0] : x.asp.k === 'y' ? c[1] || c[0] : c[2] || c[0]) : ''; };
+/* burçtaki yerin sade anlatımı: tanım + o gezegen için anlamı */
+const TANIM = { ev: 'kendi burcunda, yani evinde: kimseden izin almadan, rahatça çalışır', yuce: 'yücelir. Yücelme, gezegenin o burçta el üstünde tutulan bir konuk gibi en iyi yanını göstermesi demektir', zarar: 'kendi burcunun tam karşısındadır. Bu, yabancı bir evde çalışmaya benzer: işini görür ama yolu uzar', dusus: 'düşüştedir. Yetenek yok demek değildir; hak ettiği saygıyı daha zor görür demektir' };
+const YERI = {
+  sun: { ev: 'kendine güvenin doğal, varlığın fark edilir', yuce: 'başlatma cesaretin ve öncülüğün güçlüdür', zarar: 'kendini topluluk içinde ararsın, öne çıkmak emek ister', dusus: 'başkasını hoş tutmak için kendi isteğini geri çekebilirsin' },
+  moon: { ev: 'duyguların derin ve koruyucudur, sezgin seni yanıltmaz', yuce: 'duyguların durgun ve güvenlidir, zor günde sarsılmazsın', zarar: 'duygunu göstermek yerine görevle örtersin', dusus: 'duyguyu çok yoğun yaşar, kolay bırakamazsın' },
+  mercury: { ev: 'aklın hızlı ve pratik, anlatımın açıktır', yuce: 'ayrıntıyı görür, işi düzene sokarsın', zarar: 'bütünü görürsün ama ayrıntı elinden kayabilir', dusus: 'sezgiyle düşünürsün; veriyi yazıya dökmezsen dağılır' },
+  venus: { ev: 'sevgide ve güzellikte ölçüyü bilirsin, insanlar yanında rahat eder', yuce: 'karşılıksız sevebilir, gönül alırsın', zarar: 'sevgide ya hep ya hiç dersin; uzlaşmak emek ister', dusus: 'sevdiğini eleştirerek gösterirsin, değer verdiğin kişi bunu yanlış anlayabilir' },
+  mars: { ev: 'harekete geçmekte ve sonuç almakta güçlüsün', yuce: 'gücünü planlı kullanır, hedefe sabırla yürürsün', zarar: 'doğrudan çıkış yerine beklersin, kızgınlık içinde birikir', dusus: 'öfkeni göstermez, dolaylı yoldan savaşırsın' },
+  jupiter: { ev: 'inancın ve iyimserliğin sana gerçekten kapı açar', yuce: 'koruyan ve büyüten yanın güçlüdür; verdiğin sana döner', zarar: 'büyük resmi ararken küçük ayrıntılarda oyalanabilirsin', dusus: 'umut etmeye izin vermezsin; büyümek için önce kanıt istersin' },
+  saturn: { ev: 'sabır, disiplin ve sorumluluk en sağlam yanındır', yuce: 'sorumluluğu adaletle taşırsın; aceleyle değil, sabırla kurduğun şey kalıcı olur ve sana saygı getirir', zarar: 'sınır koymak ve yükü paylaşmak sana ağır gelir', dusus: 'sabretmek zordur; aceleyle başlar, kuralla çatışırsın' },
+  uranus: { ev: 'özgün ve yenilikçi yanın serbestçe çalışır', zarar: 'yenilik isteğin gururla ya da alışkanlıkla çekişir' }, neptune: { ev: 'hayal gücün ve sezgin çok açıktır', zarar: 'hayalini gerçek ayrıntılara uydurmak emek ister' }, pluto: { ev: 'derine inme ve yenilenme gücün yüksektir', zarar: 'bırakmak ve değişmek sana zor gelir' },
+};
+export const ACIK = { 0: 'yan yanalar, etkileri birleşir', 60: '60 derece, fırsat açısı', 90: '90 derece, sürtünme açısı', 120: '120 derece, kolay akan açı', 180: '180 derece, karşı karşıya gelip çekişirler' };
+/* gezegen burcunda özel bir yerdeyse: ev, yüceleme, zarar, düşüş */
+export const yerDurum = p => { const s = burc(p.lon), y = M.YON[p.id] || [], u = M.YUC[p.id]; return y.includes(s) ? 'ev' : u === s ? 'yuce' : y.includes((s + 6) % 12) ? 'zarar' : u !== undefined && (u + 6) % 12 === s ? 'dusus' : ''; };
+export const yerSozu = p => { const d = yerDurum(p); return d ? yeri(p, d) + '.' : ''; };
+const yeri = (p, d) => `${p.ad} ${M.DE[burc(p.lon)]} ${TANIM[d]}. Sende karşılığı: ${YERI[p.id][d]}`;
 /* gezegenin gücü: burçtaki yeri, evi ve açıları. Döner: puan ve nedenleri [katkı, cümle] */
 export function guc(ch, id) {
   const p = ch.pts.find(q => q.id === id), s = burc(p.lon), n = [], ek = (w, t) => n.push([w, t]);
   const yon = M.YON[id] || [], yuc = M.YUC[id];
-  if (yon.includes(s)) ek(2, `${p.ad} kendi burcunda, yani elindeki gücü rahat kullanır`); else if (yuc === s) ek(1.5, `${p.ad} yüceldiği burçta, sözü burada ağır basar`);
-  else if (yon.includes((s + 6) % 12)) ek(-1.5, `${p.ad} kendine yabancı bir burçta; istediğini dolambaçlı yoldan alır`); else if (yuc !== undefined && (yuc + 6) % 12 === s) ek(-1.5, `${p.ad} düştüğü burçta; hak ettiğini görmek için fazladan çalışır`);
-  if ([1, 4, 7, 10].includes(p.ev)) ek(.7, `${p.ad} haritanın köşe evlerinden birinde, etkisi göz önünde`); else if ([3, 6, 9, 12].includes(p.ev)) n.push([-.4, '']);
+  if (yon.includes(s)) ek(2, yeri(p, 'ev')); else if (yuc === s) ek(1.5, yeri(p, 'yuce'));
+  else if (yon.includes((s + 6) % 12)) ek(-1.5, yeri(p, 'zarar')); else if (yuc !== undefined && (yuc + 6) % 12 === s) ek(-1.5, yeri(p, 'dusus'));
+  if ([1, 4, 7, 10].includes(p.ev)) ek(.7, `${p.ad} ${p.ev}. evde, yani haritanın dört köşesinden birinde. Köşeler en görünür yerlerdir; bu gezegenin etkisi hayatında açıkça hissedilir`); else if ([3, 6, 9, 12].includes(p.ev)) n.push([-.4, '']);
   for (const x of ch.asp) { if (x.a.id !== id && x.b.id !== id) continue; const o = x.a.id === id ? x.b : x.a; if (!govde(o.id)) continue;
     const iyi = ['jupiter', 'venus'].includes(o.id), agir = ['saturn', 'mars', 'uranus', 'neptune', 'pluto'].includes(o.id), t = x.asp.a === 0 ? (iyi ? 1 : agir ? -.4 : .3) : x.asp.k === 'y' ? (iyi ? 1 : .5) : iyi ? -.25 : agir ? -.9 : -.4;
-    ek(t * (1 - x.orb / 12), `${x.a.ad} ${x.asp.ad} ${x.b.ad}: ${soz(x)}`); }
+    ek(t * (1 - x.orb / 12), `${x.a.ad} ile ${x.b.ad} arasında ${x.asp.ad} var (${ACIK[x.asp.a]}): ${soz(x)}`); }
   return { p, puan: n.reduce((t, x) => t + x[0], 0), n };
 }
 /* konunun doğum haritasındaki vaadi. duzey: 2 güçlü, 1 iki yönlü, 0 emekle */
